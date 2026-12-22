@@ -72,9 +72,9 @@ export default function LoginPage() {
         body: JSON.stringify(body),
       });
 
-      const data = await res.json();
+      const data = await res.json().catch(() => null);
       if (!res.ok) {
-        setError(data.detail ?? "Authentication failed. Check your credentials.");
+        setError(data?.detail ?? `Authentication failed (HTTP ${res.status}).`);
         setLoading(false);
         return;
       }
