@@ -36,12 +36,19 @@ export function QuantumCursorEffects() {
 
   useEffect(() => {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const coarse = window.matchMedia("(pointer: coarse)").matches;
-    if (reduced) return;
-    setEnabled(true);
+    if (!reduced) {
+      setEnabled(true);
+    }
+  }, []);
 
+  useEffect(() => {
+    if (!enabled) return;
     const canvas = canvasRef.current;
-    const ctx = canvas?.getContext("2d");
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const coarse = window.matchMedia("(pointer: coarse)").matches;
     let animId = 0;
 
     const nodes: WebNode[] = [];
@@ -51,17 +58,16 @@ export function QuantumCursorEffects() {
     let lastY = 0;
 
     const resize = () => {
-      if (!canvas) return;
       canvas.width = window.innerWidth;
       canvas.height = window.innerHeight;
       if (nodes.length === 0) {
-        const count = Math.min(65, Math.max(28, Math.floor((canvas.width * canvas.height) / 28000)));
+        const count = Math.min(75, Math.max(32, Math.floor((canvas.width * canvas.height) / 22000)));
         for (let i = 0; i < count; i++) {
           nodes.push({
             x: Math.random() * canvas.width,
             y: Math.random() * canvas.height,
-            vx: (Math.random() - 0.5) * 0.45,
-            vy: (Math.random() - 0.5) * 0.45,
+            vx: (Math.random() - 0.5) * 0.55,
+            vy: (Math.random() - 0.5) * 0.55,
           });
         }
       }
@@ -70,82 +76,81 @@ export function QuantumCursorEffects() {
     window.addEventListener("resize", resize);
 
     const renderWeb = () => {
-      if (canvas && ctx) {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-        // Update & draw nodes
-        for (const n of nodes) {
-          n.x += n.vx;
-          n.y += n.vy;
-          if (n.x < 0 || n.x > canvas.width) n.vx *= -1;
-          if (n.y < 0 || n.y > canvas.height) n.vy *= -1;
+      // Update & draw nodes
+      for (const n of nodes) {
+        n.x += n.vx;
+        n.y += n.vy;
+        if (n.x < 0 || n.x > canvas.width) n.vx *= -1;
+        if (n.y < 0 || n.y > canvas.height) n.vy *= -1;
 
-          // Subtle pull toward cursor
-          const dxP = pointer.x - n.x;
-          const dyP = pointer.y - n.y;
-          const distP = Math.hypot(dxP, dyP);
-          if (distP < 180 && distP > 1) {
-            n.x += (dxP / distP) * 0.35;
-            n.y += (dyP / distP) * 0.35;
-          }
-
-          ctx.beginPath();
-          ctx.arc(n.x, n.y, 1.8, 0, Math.PI * 2);
-          ctx.fillStyle = "rgba(34, 211, 238, 0.45)";
-          ctx.fill();
+        // Subtle pull toward cursor
+        const dxP = pointer.x - n.x;
+        const dyP = pointer.y - n.y;
+        const distP = Math.hypot(dxP, dyP);
+        if (distP < 190 && distP > 1) {
+          n.x += (dxP / distP) * 0.45;
+          n.y += (dyP / distP) * 0.45;
         }
 
-        // Spider-web filaments between nearby nodes
-        for (let i = 0; i < nodes.length; i++) {
-          for (let j = i + 1; j < nodes.length; j++) {
-            const d = Math.hypot(nodes[i].x - nodes[j].x, nodes[i].y - nodes[j].y);
-            if (d < 135) {
-              ctx.beginPath();
-              ctx.moveTo(nodes[i].x, nodes[i].y);
-              ctx.lineTo(nodes[j].x, nodes[j].y);
-              ctx.strokeStyle = `rgba(192, 132, 252, ${(1 - d / 135) * 0.22})`;
-              ctx.lineWidth = 1;
-              ctx.stroke();
-            }
-          }
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, 2, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(34, 211, 238, 0.55)";
+        ctx.fill();
+      }
 
-          // Connect web filaments to cursor
-          const dc = Math.hypot(nodes[i].x - pointer.x, nodes[i].y - pointer.y);
-          if (dc < 175) {
+      // Spider-web filaments between nearby nodes
+      for (let i = 0; i < nodes.length; i++) {
+        for (let j = i + 1; j < nodes.length; j++) {
+          const d = Math.hypot(nodes[i].x - nodes[j].x, nodes[i].y - nodes[j].y);
+          if (d < 145) {
             ctx.beginPath();
             ctx.moveTo(nodes[i].x, nodes[i].y);
-            ctx.lineTo(pointer.x, pointer.y);
-            ctx.strokeStyle = `rgba(34, 211, 238, ${(1 - dc / 175) * 0.42})`;
-            ctx.lineWidth = 1.1;
+            ctx.lineTo(nodes[j].x, nodes[j].y);
+            ctx.strokeStyle = `rgba(192, 132, 252, ${(1 - d / 145) * 0.34})`;
+            ctx.lineWidth = 1;
             ctx.stroke();
           }
         }
 
-        // Expanding spider-web shockwaves on click
-        for (let s = shockwaves.length - 1; s >= 0; s--) {
-          const sw = shockwaves[s];
-          sw.radius += 5.5;
-          sw.alpha *= 0.93;
+        // Connect spider-web filaments directly to cursor
+        const dc = Math.hypot(nodes[i].x - pointer.x, nodes[i].y - pointer.y);
+        if (dc < 190) {
           ctx.beginPath();
-          ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2);
-          ctx.strokeStyle = `rgba(250, 204, 21, ${sw.alpha})`;
-          ctx.lineWidth = 1.6;
+          ctx.moveTo(nodes[i].x, nodes[i].y);
+          ctx.lineTo(pointer.x, pointer.y);
+          ctx.strokeStyle = `rgba(34, 211, 238, ${(1 - dc / 190) * 0.6})`;
+          ctx.lineWidth = 1.25;
           ctx.stroke();
-
-          // Push nodes gently outward on shockwave front
-          for (const n of nodes) {
-            const dx = n.x - sw.x;
-            const dy = n.y - sw.y;
-            const dist = Math.hypot(dx, dy);
-            if (Math.abs(dist - sw.radius) < 18 && dist > 1) {
-              n.x += (dx / dist) * 1.4;
-              n.y += (dy / dist) * 1.4;
-            }
-          }
-
-          if (sw.alpha < 0.03) shockwaves.splice(s, 1);
         }
       }
+
+      // Expanding spider-web shockwaves on click
+      for (let s = shockwaves.length - 1; s >= 0; s--) {
+        const sw = shockwaves[s];
+        sw.radius += 6;
+        sw.alpha *= 0.93;
+        ctx.beginPath();
+        ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(250, 204, 21, ${sw.alpha})`;
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+
+        // Push nodes gently outward on shockwave front
+        for (const n of nodes) {
+          const dx = n.x - sw.x;
+          const dy = n.y - sw.y;
+          const dist = Math.hypot(dx, dy);
+          if (Math.abs(dist - sw.radius) < 20 && dist > 1) {
+            n.x += (dx / dist) * 1.6;
+            n.y += (dy / dist) * 1.6;
+          }
+        }
+
+        if (sw.alpha < 0.03) shockwaves.splice(s, 1);
+      }
+
       animId = requestAnimationFrame(renderWeb);
     };
     renderWeb();
@@ -170,7 +175,7 @@ export function QuantumCursorEffects() {
 
     const onDown = (e: MouseEvent) => {
       setPressing(true);
-      shockwaves.push({ x: e.clientX, y: e.clientY, radius: 6, alpha: 0.85 });
+      shockwaves.push({ x: e.clientX, y: e.clientY, radius: 6, alpha: 0.9 });
 
       const dx = e.clientX - lastX;
       const dy = e.clientY - lastY;
@@ -197,7 +202,7 @@ export function QuantumCursorEffects() {
       window.removeEventListener("mousedown", onDown);
       window.removeEventListener("mouseup", onUp);
     };
-  }, []);
+  }, [enabled]);
 
   if (!enabled) return null;
 
@@ -205,7 +210,7 @@ export function QuantumCursorEffects() {
     <>
       <canvas
         ref={canvasRef}
-        className="pointer-events-none fixed inset-0 z-0 opacity-70"
+        className="pointer-events-none fixed inset-0 z-[5] opacity-85"
         aria-hidden="true"
       />
 
