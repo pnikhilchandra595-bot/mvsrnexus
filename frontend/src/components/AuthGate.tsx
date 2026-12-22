@@ -1,0 +1,75 @@
+"use client";
+
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { Navbar } from "./Navbar";
+import { Footer } from "./Footer";
+import { CommandSearch } from "./CommandSearch";
+
+export function AuthGate({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const [checked, setChecked] = useState(false);
+  const [authenticated, setAuthenticated] = useState(false);
+
+  const isLoginPage = pathname === "/login";
+
+  useEffect(() => {
+    const checkAuth = () => {
+      const token = localStorage.getItem("nexus_token");
+      const hasAuth = Boolean(token);
+      setAuthenticated(hasAuth);
+      setChecked(true);
+
+      if (!hasAuth && !isLoginPage) {
+        router.replace("/login");
+      }
+    };
+
+    checkAuth();
+    window.addEventListener("nexus:auth-changed", checkAuth);
+    window.addEventListener("storage", checkAuth);
+    return () => {
+      window.removeEventListener("nexus:auth-changed", checkAuth);
+      window.removeEventListener("storage", checkAuth);
+    };
+  }, [isLoginPage, router, pathname]);
+
+  if (!checked) {
+    return (
+      <div className="flex min-h-screen items-center justify-center text-sm" style={{ color: "var(--text-muted)" }}>
+        Checking session...
+      </div>
+    );
+  }
+
+  if (!authenticated && !isLoginPage) {
+    return (
+      <div className="flex min-h-screen items-center justify-center text-sm" style={{ color: "var(--text-muted)" }}>
+        Redirecting to sign in...
+      </div>
+    );
+  }
+
+  if (isLoginPage && !authenticated) {
+    return (
+      <>
+        <Navbar minimal />
+        <main id="main-content" className="flex-1">
+          {children}
+        </main>
+      </>
+    );
+  }
+
+  return (
+    <>
+      <Navbar />
+      <CommandSearch />
+      <main id="main-content" className="flex-1">
+        {children}
+      </main>
+      <Footer />
+    </>
+  );
+}

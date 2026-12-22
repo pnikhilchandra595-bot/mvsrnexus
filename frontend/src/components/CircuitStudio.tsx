@@ -1,0 +1,625 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import {
+  decodeCircuitFromQuery,
+  encodeCircuitToQuery,
+  MAX_QUBITS,
+  simulateCircuit,
+  toOpenQASM,
+  toQiskitCode,
+} from "@/lib/quantum/simulator";
+import type { CircuitSpec, GateType, NoiseConfig, PlacedGate } from "@/lib/quantum/types";
+import { BlochSphere } from "./BlochSphere";
+import { Copy, Play, RotateCcw, Share2, Trash2 } from "lucide-react";
+
+const GATE_PALETTE: Array<{ type: GateType; label: string; twoQubit?: boolean }> = [
+  { type: "H", label: "H" },
+  { type: "X", label: "X" },
+  { type: "Y", label: "Y" },
+  { type: "Z", label: "Z" },
+  { type: "S", label: "S" },
+  { type: "T", label: "T" },
+  { type: "RY", label: "RY(π/2)" },
+  { type: "CNOT", label: "CNOT", twoQubit: true },
+  { type: "CZ", label: "CZ", twoQubit: true },
+  { type: "SWAP", label: "SWAP", twoQubit: true },
+  { type: "MEASURE", label: "M" },
+];
+
+export const PRESET_CIRCUITS: Record<string, CircuitSpec> = {
+  bell: {
+    qubits: 2,
+    title: "Bell State |Φ+⟩",
+    gates: [
+      { id: "b1", type: "H", target: 0, step: 0 },
+      { id: "b2", type: "CNOT", control: 0, target: 1, step: 1 },
+      { id: "b3", type: "MEASURE", target: 0, step: 2 },
+      { id: "b4", type: "MEASURE", target: 1, step: 2 },
+    ],
+  },
+  superposition: {
+    qubits: 2,
+    title: "Uniform Superposition",
+    gates: [
+      { id: "s1", type: "H", target: 0, step: 0 },
+      { id: "s2", type: "H", target: 1, step: 0 },
+      { id: "s3", type: "MEASURE", target: 0, step: 1 },
+      { id: "s4", type: "MEASURE", target: 1, step: 1 },
+    ],
+  },
+  interference: {
+    qubits: 1,
+    title: "Phase Interference (H–Z–H)",
+    gates: [
+      { id: "i1", type: "H", target: 0, step: 0 },
+      { id: "i2", type: "Z", target: 0, step: 1 },
+      { id: "i3", type: "H", target: 0, step: 2 },
+      { id: "i4", type: "MEASURE", target: 0, step: 3 },
+    ],
+  },
+  ghz: {
+    qubits: 3,
+    title: "3-Qubit GHZ State",
+    gates: [
+      { id: "g1", type: "H", target: 0, step: 0 },
+      { id: "g2", type: "CNOT", control: 0, target: 1, step: 1 },
+      { id: "g3", type: "CNOT", control: 1, target: 2, step: 2 },
+      { id: "g4", type: "MEASURE", target: 0, step: 3 },
+      { id: "g5", type: "MEASURE", target: 1, step: 3 },
+      { id: "g6", type: "MEASURE", target: 2, step: 3 },
+    ],
+  },
+  bitflip: {
+    qubits: 3,
+    title: "3-Qubit Bit-Flip Code",
+    gates: [
+      { id: "bf1", type: "CNOT", control: 0, target: 1, step: 0 },
+      { id: "bf2", type: "CNOT", control: 0, target: 2, step: 1 },
+      { id: "bf3", type: "X", target: 0, step: 2 },
+      { id: "bf4", type: "MEASURE", target: 0, step: 3 },
+      { id: "bf5", type: "MEASURE", target: 1, step: 3 },
+      { id: "bf6", type: "MEASURE", target: 2, step: 3 },
+    ],
+  },
+};
+
+interface CircuitStudioProps {
+  compact?: boolean;
+  initialPreset?: string;
+}
+
+export function CircuitStudio({ compact = false, initialPreset = "bell" }: CircuitStudioProps) {
+  const [spec, setSpec] = useState<CircuitSpec>(
+    () => PRESET_CIRCUITS[initialPreset] ?? PRESET_CIRCUITS.bell
+  );
+  const [selectedGate, setSelectedGate] = useState<GateType>("H");
+  const [pendingControl, setPendingControl] = useState<{ qubit: number; step: number } | null>(
+    null
+  );
+  const [noise, setNoise] = useState<NoiseConfig>({
+    enabled: false,
+    depolarizingRate: 0.03,
+    readoutError: 0.02,
+  });
+  const [shotsSeed, setShotsSeed] = useState(1);
+  const [scrubberIndex, setScrubberIndex] = useState<number | null>(null);
+  const [selectedQubitForBloch, setSelectedQubitForBloch] = useState(0);
+  const [codeTab, setCodeTab] = useState<"qiskit" | "qasm">("qiskit");
+  const [copiedMsg, setCopiedMsg] = useState<string | null>(null);
+
+  // Restore circuit from ?c= URL parameter on /lab
+  useEffect(() => {
+    if (compact || typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const c = params.get("c");
+    const preset = params.get("preset");
+    if (c) {
+      const decoded = decodeCircuitFromQuery(c);
+      if (decoded) setSpec(decoded);
+    } else if (preset && PRESET_CIRCUITS[preset]) {
+      setSpec(PRESET_CIRCUITS[preset]);
+    }
+  }, [compact]);
+
+  const maxSteps = compact ? 5 : 8;
+
+  const simResult = useMemo(() => {
+    // Deterministic-ish re-run trigger via shotsSeed
+    void shotsSeed;
+    return simulateCircuit(spec, {
+      shots: 1024,
+      noise: noise.enabled ? noise : undefined,
+    });
+  }, [spec, noise, shotsSeed]);
+
+  const activeSnapshotIdx =
+    scrubberIndex !== null
+      ? Math.min(scrubberIndex, simResult.snapshots.length - 1)
+      : simResult.snapshots.length - 1;
+  const activeSnapshot = simResult.snapshots[activeSnapshotIdx];
+
+  const isTwoQubit = selectedGate === "CNOT" || selectedGate === "CZ" || selectedGate === "SWAP";
+
+  const handleCellClick = (qubit: number, step: number) => {
+    // If a gate already exists at this exact target+step, remove it on click
+    const existing = spec.gates.find(
+      (g) => g.step === step && (g.target === qubit || g.control === qubit)
+    );
+    if (existing) {
+      setSpec((prev) => ({
+        ...prev,
+        gates: prev.gates.filter((g) => g.id !== existing.id),
+      }));
+      setPendingControl(null);
+      return;
+    }
+
+    if (isTwoQubit) {
+      if (!pendingControl) {
+        setPendingControl({ qubit, step });
+        return;
+      }
+      if (pendingControl.qubit === qubit) {
+        setPendingControl(null);
+        return;
+      }
+      const newGate: PlacedGate = {
+        id: `g-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        type: selectedGate,
+        control: pendingControl.qubit,
+        target: qubit,
+        step: pendingControl.step,
+      };
+      setSpec((prev) => ({ ...prev, gates: [...prev.gates, newGate] }));
+      setPendingControl(null);
+      return;
+    }
+
+    const newGate: PlacedGate = {
+      id: `g-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      type: selectedGate,
+      target: qubit,
+      theta: selectedGate === "RY" ? Math.PI / 2 : undefined,
+      step,
+    };
+    setSpec((prev) => ({ ...prev, gates: [...prev.gates, newGate] }));
+  };
+
+  const setQubitCount = (count: number) => {
+    const clamped = Math.max(1, Math.min(MAX_QUBITS, count));
+    setSpec((prev) => ({
+      ...prev,
+      qubits: clamped,
+      gates: prev.gates.filter(
+        (g) => g.target < clamped && (g.control === undefined || g.control < clamped)
+      ),
+    }));
+    if (selectedQubitForBloch >= clamped) setSelectedQubitForBloch(0);
+  };
+
+  const handleShare = async () => {
+    const encoded = encodeCircuitToQuery(spec);
+    const url = `${window.location.origin}/lab?c=${encoded}`;
+    await navigator.clipboard?.writeText(url);
+    setCopiedMsg("Share link copied");
+    setTimeout(() => setCopiedMsg(null), 2500);
+  };
+
+  const codeText = codeTab === "qiskit" ? toQiskitCode(spec) : toOpenQASM(spec);
+
+  const handleCopyCode = async () => {
+    await navigator.clipboard?.writeText(codeText);
+    setCopiedMsg(`${codeTab === "qiskit" ? "Qiskit" : "OpenQASM"} copied`);
+    setTimeout(() => setCopiedMsg(null), 2500);
+  };
+
+  // Top basis states sorted by probability for readable histogram
+  const basisEntries = useMemo(() => {
+    const entries: Array<{ label: string; ideal: number; noisy?: number }> = [];
+    const dim = 1 << spec.qubits;
+    for (let i = 0; i < dim; i++) {
+      const label = i.toString(2).padStart(spec.qubits, "0");
+      const ideal = activeSnapshot.probabilities[i] ?? 0;
+      const noisy = simResult.noisyProbabilities?.[i];
+      if (ideal > 0.005 || (noisy !== undefined && noisy > 0.005) || dim <= 8) {
+        entries.push({ label, ideal, noisy });
+      }
+    }
+    return entries.slice(0, 16);
+  }, [spec.qubits, activeSnapshot.probabilities, simResult.noisyProbabilities]);
+
+  return (
+    <div
+      className="rounded-lg border p-4 sm:p-5"
+      style={{
+        borderColor: "var(--border-subtle)",
+        backgroundColor: "var(--bg-surface)",
+      }}
+    >
+      {/* Top toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-3" style={{ borderColor: "var(--border-subtle)" }}>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="font-notebook text-base font-semibold">
+            {spec.title ?? "Quantum Circuit"}
+          </span>
+          {!compact && (
+            <label className="ml-2 flex items-center gap-1.5 text-xs" style={{ color: "var(--text-muted)" }}>
+              Qubits:
+              <select
+                value={spec.qubits}
+                onChange={(e) => setQubitCount(Number(e.target.value))}
+                className="rounded border px-2 py-1 font-code text-xs"
+                style={{
+                  borderColor: "var(--border-strong)",
+                  backgroundColor: "var(--bg-elevated)",
+                  color: "var(--text-teal)",
+                }}
+              >
+                {Array.from({ length: MAX_QUBITS }, (_, i) => i + 1).map((n) => (
+                  <option key={n} value={n}>
+                    {n}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {Object.entries(PRESET_CIRCUITS).map(([key, preset]) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => {
+                setSpec(preset);
+                setScrubberIndex(null);
+                setPendingControl(null);
+              }}
+              className="rounded border px-2 py-1 text-xs font-medium"
+              style={{
+                borderColor: "var(--border-subtle)",
+                backgroundColor: "var(--bg-elevated)",
+              }}
+            >
+              {key === "bell"
+                ? "Bell"
+                : key === "superposition"
+                ? "Superposition"
+                : key === "interference"
+                ? "Interference"
+                : "GHZ"}
+            </button>
+          ))}
+
+          <button
+            type="button"
+            onClick={() => setShotsSeed((s) => s + 1)}
+            className="flex items-center gap-1 rounded px-3 py-1 text-xs font-semibold"
+            style={{
+              backgroundColor: "var(--accent-copper)",
+              color: "var(--accent-copper-fg)",
+            }}
+          >
+            <Play className="h-3.5 w-3.5" aria-hidden="true" />
+            Measure (1024)
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setSpec((prev) => ({ ...prev, gates: [] }));
+              setScrubberIndex(null);
+              setPendingControl(null);
+            }}
+            className="flex items-center gap-1 rounded border px-2 py-1 text-xs"
+            style={{ borderColor: "var(--border-subtle)", backgroundColor: "var(--bg-elevated)" }}
+            aria-label="Clear all gates"
+          >
+            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+            Clear
+          </button>
+
+          {!compact && (
+            <button
+              type="button"
+              onClick={handleShare}
+              className="flex items-center gap-1 rounded border px-2.5 py-1 text-xs font-medium"
+              style={{ borderColor: "var(--border-subtle)", backgroundColor: "var(--bg-elevated)" }}
+            >
+              <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
+              Share
+            </button>
+          )}
+        </div>
+      </div>
+
+      {copiedMsg && (
+        <p className="mt-2 text-xs font-semibold" style={{ color: "var(--accent-plum)" }} role="status">
+          {copiedMsg}
+        </p>
+      )}
+
+      {/* Gate shelf (tap gate, then tap wire) */}
+      <div className="mt-3 flex flex-wrap items-center gap-1.5" role="toolbar" aria-label="Quantum gate shelf">
+        <span className="mr-1 text-xs font-semibold" style={{ color: "var(--text-muted)" }}>
+          Gate:
+        </span>
+        {GATE_PALETTE.map((g) => {
+          const active = selectedGate === g.type;
+          return (
+            <button
+              key={g.type}
+              type="button"
+              onClick={() => {
+                setSelectedGate(g.type);
+                setPendingControl(null);
+              }}
+              aria-pressed={active}
+              className="rounded border px-2.5 py-1 font-code text-xs font-semibold transition-colors"
+              style={{
+                borderColor: active ? "var(--accent-copper)" : "var(--border-strong)",
+                backgroundColor: active ? "var(--accent-copper)" : "var(--bg-elevated)",
+                color: active ? "var(--accent-copper-fg)" : "var(--text-teal)",
+              }}
+            >
+              {g.label}
+            </button>
+          );
+        })}
+        {pendingControl && (
+          <span className="ml-2 text-xs font-medium" style={{ color: "var(--accent-plum)" }}>
+            Select target qubit for {selectedGate} (control: q{pendingControl.qubit})
+          </span>
+        )}
+      </div>
+
+      {/* Circuit Grid (accessible SVG + interactive cells) */}
+      <div
+        className="notebook-grid mt-4 overflow-x-auto rounded border p-3"
+        style={{ borderColor: "var(--border-subtle)", backgroundColor: "var(--bg-elevated)" }}
+      >
+        <p className="sr-only">
+          Quantum circuit with {spec.qubits} qubits and {spec.gates.length} gates:{" "}
+          {spec.gates.map((g) => `${g.type} on q${g.target} at step ${g.step}`).join(", ")}
+        </p>
+
+        <div className="min-w-[460px] space-y-2">
+          {Array.from({ length: spec.qubits }, (_, q) => (
+            <div key={q} className="relative flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setSelectedQubitForBloch(q)}
+                className="w-10 shrink-0 rounded px-1.5 py-1 text-left font-code text-xs font-semibold"
+                style={{
+                  color: selectedQubitForBloch === q ? "var(--accent-plum)" : "var(--text-teal)",
+                }}
+                title="Inspect qubit on Bloch sphere"
+              >
+                q{q} |0⟩
+              </button>
+
+              {/* Wire line */}
+              <div className="relative grid flex-1 grid-cols-5 gap-2 sm:grid-cols-8" style={{ gridTemplateColumns: `repeat(${maxSteps}, minmax(0, 1fr))` }}>
+                <div
+                  className="pointer-events-none absolute inset-x-0 top-1/2 h-px -translate-y-1/2"
+                  style={{ backgroundColor: "var(--border-strong)" }}
+                />
+
+                {Array.from({ length: maxSteps }, (_, step) => {
+                  const gateHere = spec.gates.find((g) => g.step === step && g.target === q);
+                  const controlHere = spec.gates.find((g) => g.step === step && g.control === q);
+                  const isPending =
+                    pendingControl?.qubit === q && pendingControl?.step === step;
+
+                  return (
+                    <button
+                      key={step}
+                      type="button"
+                      onClick={() => handleCellClick(q, step)}
+                      aria-label={
+                        gateHere
+                          ? `Remove ${gateHere.type} gate on q${q} step ${step}`
+                          : controlHere
+                          ? `Remove ${controlHere.type} control on q${q} step ${step}`
+                          : `Place ${selectedGate} on q${q} step ${step}`
+                      }
+                      className="relative z-10 flex h-9 items-center justify-center rounded border border-transparent text-xs font-code transition-colors hover:border-dashed hover:border-current"
+                    >
+                      {gateHere ? (
+                        <span
+                          className="flex h-7 min-w-[28px] items-center justify-center rounded px-1.5 font-semibold"
+                          style={{
+                            backgroundColor:
+                              gateHere.type === "MEASURE"
+                                ? "var(--accent-brass)"
+                                : "var(--accent-copper)",
+                            color:
+                              gateHere.type === "MEASURE"
+                                ? "#12302F"
+                                : "var(--accent-copper-fg)",
+                          }}
+                        >
+                          {gateHere.type === "CNOT" ? "⊕" : gateHere.type === "MEASURE" ? "M" : gateHere.type}
+                        </span>
+                      ) : controlHere ? (
+                        <span
+                          className="flex h-4 w-4 items-center justify-center rounded-full text-[10px]"
+                          style={{ backgroundColor: "var(--accent-helium)", color: "#fff" }}
+                        >
+                          ●
+                        </span>
+                      ) : isPending ? (
+                        <span
+                          className="flex h-5 w-5 items-center justify-center rounded-full border-2"
+                          style={{ borderColor: "var(--accent-plum)" }}
+                        >
+                          ●
+                        </span>
+                      ) : (
+                        <span className="opacity-0 hover:opacity-40">+</span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Time Scrubber + Noise Toggle */}
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex flex-1 items-center gap-3 min-w-[220px]">
+          <span className="text-xs font-semibold whitespace-nowrap" style={{ color: "var(--text-muted)" }}>
+            Time step:
+          </span>
+          <input
+            type="range"
+            min={0}
+            max={Math.max(0, simResult.snapshots.length - 1)}
+            value={activeSnapshotIdx}
+            onChange={(e) => setScrubberIndex(Number(e.target.value))}
+            aria-label="Time scrubber across circuit steps"
+            className="w-full accent-[#A34E27]"
+          />
+          <span className="font-code text-xs whitespace-nowrap">
+            {activeSnapshot.label}
+          </span>
+          {scrubberIndex !== null && (
+            <button
+              type="button"
+              onClick={() => setScrubberIndex(null)}
+              className="text-xs underline"
+              style={{ color: "var(--accent-plum)" }}
+            >
+              <RotateCcw className="inline h-3 w-3 mr-0.5" />
+              End
+            </button>
+          )}
+        </div>
+
+        <label className="flex items-center gap-2 text-xs font-medium cursor-pointer">
+          <input
+            type="checkbox"
+            checked={noise.enabled}
+            onChange={(e) => setNoise((n) => ({ ...n, enabled: e.target.checked }))}
+            className="h-4 w-4 accent-[#2F6F95]"
+          />
+          Compare with NISQ noise (3% depol, 2% readout)
+        </label>
+      </div>
+
+      {/* Measurement Tallies + Bloch Sphere */}
+      <div className={`mt-5 grid gap-5 ${compact ? "md:grid-cols-1" : "lg:grid-cols-12"}`}>
+        <div
+          className={`rounded-lg border p-3 ${compact ? "" : "lg:col-span-8"}`}
+          style={{ borderColor: "var(--border-subtle)", backgroundColor: "var(--bg-elevated)" }}
+        >
+          <div className="mb-2 flex items-center justify-between text-xs">
+            <span className="font-semibold">
+              State Probabilities {noise.enabled ? "(Ideal vs. Noisy)" : ""}
+            </span>
+            <span className="font-code" style={{ color: "var(--text-muted)" }}>
+              1024 shots
+            </span>
+          </div>
+
+          <div className="space-y-1.5">
+            {basisEntries.map((entry) => (
+              <div key={entry.label} className="flex items-center gap-2 text-xs">
+                <span className="w-16 shrink-0 font-code">|{entry.label}⟩</span>
+                <div className="flex-1 space-y-1">
+                  <div className="h-3 w-full overflow-hidden rounded bg-black/5 dark:bg-white/10">
+                    <div
+                      className="h-full transition-all"
+                      style={{
+                        width: `${Math.round(entry.ideal * 100)}%`,
+                        backgroundColor: "var(--accent-brass)",
+                      }}
+                    />
+                  </div>
+                  {noise.enabled && entry.noisy !== undefined && (
+                    <div className="h-2 w-full overflow-hidden rounded bg-black/5 dark:bg-white/10">
+                      <div
+                        className="h-full transition-all"
+                        style={{
+                          width: `${Math.round(entry.noisy * 100)}%`,
+                          backgroundColor: "var(--accent-helium)",
+                        }}
+                      />
+                    </div>
+                  )}
+                </div>
+                <span className="w-14 shrink-0 text-right font-code">
+                  {(entry.ideal * 100).toFixed(1)}%
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {!compact && (
+          <div className="lg:col-span-4">
+            <BlochSphere
+              vector={simResult.blochVectors[selectedQubitForBloch] ?? { x: 0, y: 0, z: 1 }}
+              qubitIndex={selectedQubitForBloch}
+            />
+          </div>
+        )}
+      </div>
+
+      {/* Synchronized Code Drawer (Qiskit & OpenQASM) */}
+      {!compact && (
+        <div
+          className="mt-5 rounded-lg border p-3"
+          style={{ borderColor: "var(--border-subtle)", backgroundColor: "var(--bg-elevated)" }}
+        >
+          <div className="mb-2 flex items-center justify-between">
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setCodeTab("qiskit")}
+                className="rounded px-2.5 py-1 text-xs font-semibold"
+                style={{
+                  backgroundColor: codeTab === "qiskit" ? "var(--accent-plum)" : "transparent",
+                  color: codeTab === "qiskit" ? "#fff" : "var(--text-teal)",
+                }}
+              >
+                Qiskit (Python)
+              </button>
+              <button
+                type="button"
+                onClick={() => setCodeTab("qasm")}
+                className="rounded px-2.5 py-1 text-xs font-semibold"
+                style={{
+                  backgroundColor: codeTab === "qasm" ? "var(--accent-plum)" : "transparent",
+                  color: codeTab === "qasm" ? "#fff" : "var(--text-teal)",
+                }}
+              >
+                OpenQASM 2.0
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleCopyCode}
+              className="flex items-center gap-1 rounded border px-2 py-1 text-xs"
+              style={{ borderColor: "var(--border-subtle)" }}
+            >
+              <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+              Copy
+            </button>
+          </div>
+
+          <pre
+            className="max-h-48 overflow-auto rounded p-3 font-code text-xs"
+            style={{ backgroundColor: "var(--bg-frost)" }}
+          >
+            <code>{codeText}</code>
+          </pre>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,127 @@
+@import "tailwindcss";
+
+:root {
+  --bg-frost: #eef2f1;
+  --bg-surface: #f7faf9;
+  --bg-elevated: #ffffff;
+  --border-subtle: rgba(18, 48, 47, 0.14);
+  --border-strong: rgba(18, 48, 47, 0.28);
+
+  --text-teal: #12302f;
+  --text-muted: #3d5a58;
+
+  --accent-copper: #a34e27;
+  --accent-copper-fg: #ffffff;
+  --accent-plum: #6b2d5c;
+  --accent-helium: #2f6f95;
+  --accent-brass: #d4a62a;
+
+  --font-serif: var(--font-literata), Georgia, serif;
+  --font-sans: var(--font-atkinson), system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-fira), ui-monospace, SFMono-Regular, monospace;
+}
+
+.dark {
+  --bg-frost: #0e2221;
+  --bg-surface: #132c2b;
+  --bg-elevated: #183634;
+  --border-subtle: rgba(230, 238, 236, 0.14);
+  --border-strong: rgba(230, 238, 236, 0.28);
+
+  --text-teal: #e6eeec;
+  --text-muted: #a6bfbc;
+
+  --accent-copper: #e08a5f;
+  --accent-copper-fg: #0e2221;
+  --accent-plum: #d99ac8;
+  --accent-helium: #7fc0e3;
+  --accent-brass: #e5bc4c;
+}
+
+.navy {
+  --bg-frost: #0a1128;
+  --bg-surface: #111b3a;
+  --bg-elevated: #17244d;
+  --border-subtle: rgba(34, 211, 238, 0.18);
+  --border-strong: rgba(167, 139, 250, 0.35);
+
+  --text-teal: #f1f5f9;
+  --text-muted: #a5b4fc;
+
+  --accent-copper: #7c3aed;
+  --accent-copper-fg: #ffffff;
+  --accent-plum: #c084fc;
+  --accent-helium: #22d3ee;
+  --accent-brass: #facc15;
+}
+
+html {
+  background-color: var(--bg-frost);
+  color: var(--text-teal);
+  font-family: var(--font-sans);
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+body {
+  background-color: var(--bg-frost);
+  color: var(--text-teal);
+  min-height: 100vh;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+h4,
+.font-notebook {
+  font-family: var(--font-serif);
+}
+
+code,
+pre,
+.font-code {
+  font-family: var(--font-mono);
+}
+
+/* Lab notebook subtle ruling for main workspaces */
+.notebook-grid {
+  background-image: linear-gradient(to right, var(--border-subtle) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--border-subtle) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+/* Accessible focus ring (WCAG 2.2 AA) */
+:focus-visible {
+  outline: 2px solid var(--accent-plum);
+  outline-offset: 2px;
+}
+
+/* Skip link */
+.skip-link {
+  position: absolute;
+  top: -100px;
+  left: 16px;
+  z-index: 100;
+  padding: 8px 14px;
+  background: var(--accent-copper);
+  color: var(--accent-copper-fg);
+  border-radius: 4px;
+  font-weight: 600;
+}
+.skip-link:focus {
+  top: 16px;
+}
