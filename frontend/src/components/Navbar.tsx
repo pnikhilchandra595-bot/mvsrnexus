@@ -161,7 +161,7 @@ export function Navbar({ minimal = false }: { minimal?: boolean }) {
       }}
     >
       {/* Primary Bar */}
-      <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
+      <div className="flex w-full items-center justify-between px-4 py-3 sm:px-8 lg:px-10">
         <div className="flex items-center gap-6">
           <Link
             href={minimal ? "/login" : "/"}
@@ -368,7 +368,7 @@ export function Navbar({ minimal = false }: { minimal?: boolean }) {
             backgroundColor: "var(--bg-surface)",
           }}
         >
-          <div className="mx-auto flex max-w-7xl items-center gap-1.5 overflow-x-auto px-4 py-1.5 sm:px-6">
+          <div className="flex w-full items-center gap-1.5 overflow-x-auto px-4 py-1.5 sm:px-8 lg:px-10">
             {QUICK_RIBBON.map((item) => {
               const active = pathname === item.href;
               return (

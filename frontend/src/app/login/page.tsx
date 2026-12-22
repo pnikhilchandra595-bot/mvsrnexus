@@ -91,7 +91,7 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="mx-auto max-w-6xl space-y-8 px-4 py-10 sm:px-6">
+    <div className="w-full space-y-8 px-4 py-10 sm:px-8 lg:px-10">
       <div>
         <p
           className="font-code text-xs font-semibold uppercase tracking-wider"

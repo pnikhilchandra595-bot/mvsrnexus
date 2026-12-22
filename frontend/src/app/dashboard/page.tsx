@@ -70,7 +70,7 @@ export default function DashboardPage() {
   const roleMeta = user ? ROLE_ACTIONS[user.role] ?? ROLE_ACTIONS.student : null;
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6">
+    <div className="w-full space-y-6 px-4 py-8 sm:px-8 lg:px-10">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <p className="font-code text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--accent-helium)" }}>

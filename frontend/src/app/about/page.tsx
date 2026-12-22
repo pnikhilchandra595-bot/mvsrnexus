@@ -1,6 +1,6 @@
 export default function AboutPage() {
   return (
-    <div className="mx-auto max-w-4xl space-y-6 px-4 py-8 sm:px-6">
+    <div className="w-full space-y-6 px-4 py-8 sm:px-8 lg:px-10">
       <div>
         <p className="font-code text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--accent-helium)" }}>
           Institution & Governance

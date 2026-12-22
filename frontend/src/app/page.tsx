@@ -1,10 +1,11 @@
 import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import { CircuitStudio } from "@/components/CircuitStudio";
 import { CryostatNavigator } from "@/components/CryostatNavigator";
 import { LEARNING_STAGES, UPCOMING_EVENTS } from "@/lib/data/curriculum";
 
 const PLATFORM_METRICS = [
-  { value: "10 Qubits", label: "Browser Statevector & Noise Lab" },
+  { value: "10 Qubits", label: "2¹⁰ = 1024 Statevector Amplitudes" },
   { value: "Pyodide", label: "Isolated Python Web Worker" },
   { value: "6 Stages", label: "Structured Quantum Curriculum" },
   { value: "4 Verticals", label: "Faculty & Student Research" },
@@ -12,9 +13,36 @@ const PLATFORM_METRICS = [
 
 export default function HomePage() {
   return (
-    <div className="mx-auto max-w-7xl space-y-16 px-4 py-10 sm:px-6">
-      {/* Hero: Architectural lab-notebook header + Living Hero Circuit */}
-      <section className="grid gap-10 lg:grid-cols-12 lg:items-start">
+    <div className="w-full space-y-12 px-4 py-8 sm:px-8 lg:px-10">
+      {/* Live Quantum Telemetry Strip */}
+      <div
+        className="flex flex-wrap items-center justify-between gap-3 rounded-lg border px-4 py-2.5 text-xs"
+        style={{
+          borderColor: "var(--border-subtle)",
+          backgroundColor: "var(--bg-surface)",
+        }}
+      >
+        <div className="flex flex-wrap items-center gap-4">
+          <span className="inline-flex items-center gap-2 font-code font-semibold" style={{ color: "var(--accent-helium)" }}>
+            <span className="live-dot inline-block h-2 w-2 rounded-full" style={{ backgroundColor: "var(--accent-helium)" }} />
+            SIMULATOR ONLINE
+          </span>
+          <span className="font-code" style={{ color: "var(--text-muted)" }}>
+            Hilbert Space: up to 2¹⁰ · NISQ Noise Model Ready · Ctrl+K Command Palette
+          </span>
+        </div>
+        <Link
+          href="/lab"
+          className="group inline-flex items-center gap-1 font-code font-semibold no-underline"
+          style={{ color: "var(--accent-plum)" }}
+        >
+          Open Full Studio
+          <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" aria-hidden="true" />
+        </Link>
+      </div>
+
+      {/* Hero: Full-screen 12-column architectural workspace */}
+      <section className="grid gap-8 lg:grid-cols-12 lg:items-start">
         <div className="space-y-5 lg:col-span-5">
           <div
             className="inline-flex items-center gap-2 rounded-full border px-3 py-1 font-code text-[11px] font-semibold uppercase tracking-wider"
@@ -27,11 +55,11 @@ export default function HomePage() {
             Department of IT · MVSR Engineering College
           </div>
 
-          <h1 className="text-3xl font-semibold leading-tight tracking-tight sm:text-5xl">
+          <h1 className="text-4xl font-semibold leading-tight tracking-tight sm:text-5xl xl:text-6xl">
             MVSR Quantum Nexus
           </h1>
 
-          <p className="text-base leading-relaxed" style={{ color: "var(--text-muted)" }}>
+          <p className="text-base leading-relaxed sm:text-lg" style={{ color: "var(--text-muted)" }}>
             A working quantum lab presented as a calm research notebook—combining a 10-qubit
             interactive simulator, in-browser Python execution, structured curriculum, and faculty
             research verticals in Hyderabad.
@@ -40,17 +68,18 @@ export default function HomePage() {
           <div className="flex flex-wrap gap-3 pt-1">
             <Link
               href="/lab"
-              className="rounded-md px-5 py-2.5 text-sm font-semibold no-underline transition-opacity hover:opacity-90"
+              className="nexus-btn group inline-flex items-center gap-2 rounded-md px-5 py-2.5 text-sm font-semibold no-underline"
               style={{
                 backgroundColor: "var(--accent-copper)",
                 color: "var(--accent-copper-fg)",
               }}
             >
               Launch Circuit Studio
+              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" aria-hidden="true" />
             </Link>
             <Link
               href="/events"
-              className="rounded-md border px-5 py-2.5 text-sm font-semibold no-underline"
+              className="nexus-btn group inline-flex items-center gap-2 rounded-md border px-5 py-2.5 text-sm font-semibold no-underline"
               style={{
                 borderColor: "var(--border-strong)",
                 backgroundColor: "var(--bg-surface)",
@@ -58,6 +87,7 @@ export default function HomePage() {
               }}
             >
               5-Day FDP Proposal
+              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" aria-hidden="true" />
             </Link>
           </div>
 
@@ -66,7 +96,7 @@ export default function HomePage() {
             {PLATFORM_METRICS.map((m) => (
               <div
                 key={m.value}
-                className="rounded-lg border p-3"
+                className="nexus-card rounded-lg border p-3.5"
                 style={{
                   borderColor: "var(--border-subtle)",
                   backgroundColor: "var(--bg-surface)",
@@ -119,21 +149,27 @@ export default function HomePage() {
           <Link
             key={card.href}
             href={card.href}
-            className="nexus-card rounded-lg border p-5 no-underline"
+            className="nexus-card group flex flex-col justify-between rounded-lg border p-5 no-underline"
             style={{
               borderColor: "var(--border-subtle)",
               backgroundColor: "var(--bg-surface)",
             }}
           >
-            <span className="font-code text-xs font-semibold" style={{ color: "var(--accent-helium)" }}>
-              {card.kicker}
-            </span>
-            <h2 className="mt-1.5 text-lg font-semibold" style={{ color: "var(--text-teal)" }}>
-              {card.title}
-            </h2>
-            <p className="mt-1 text-xs" style={{ color: "var(--text-muted)" }}>
-              {card.desc}
-            </p>
+            <div>
+              <span className="font-code text-xs font-semibold" style={{ color: "var(--accent-helium)" }}>
+                {card.kicker}
+              </span>
+              <h2 className="mt-1.5 text-lg font-semibold" style={{ color: "var(--text-teal)" }}>
+                {card.title}
+              </h2>
+              <p className="mt-1 text-xs" style={{ color: "var(--text-muted)" }}>
+                {card.desc}
+              </p>
+            </div>
+            <div className="mt-4 inline-flex items-center gap-1 text-xs font-semibold" style={{ color: "var(--accent-plum)" }}>
+              Explore
+              <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1.5" aria-hidden="true" />
+            </div>
           </Link>
         ))}
       </section>
@@ -151,10 +187,11 @@ export default function HomePage() {
           </div>
           <Link
             href="/research"
-            className="text-sm font-semibold underline underline-offset-4"
+            className="group inline-flex items-center gap-1 text-sm font-semibold underline underline-offset-4"
             style={{ color: "var(--accent-plum)" }}
           >
-            View all research →
+            View all research
+            <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" aria-hidden="true" />
           </Link>
         </div>
 
@@ -168,19 +205,20 @@ export default function HomePage() {
             <h2 className="text-2xl font-semibold">Six-Stage Learning Map</h2>
             <Link
               href="/learn"
-              className="text-sm font-semibold underline underline-offset-4"
+              className="group inline-flex items-center gap-1 text-sm font-semibold underline underline-offset-4"
               style={{ color: "var(--accent-plum)" }}
             >
-              Open curriculum →
+              Open curriculum
+              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" aria-hidden="true" />
             </Link>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {LEARNING_STAGES.map((stage) => (
               <Link
                 key={stage.id}
                 href={`/learn#${stage.id}`}
-                className="nexus-card rounded-lg border p-4 no-underline"
+                className="nexus-card group rounded-lg border p-4 no-underline"
                 style={{
                   borderColor: "var(--border-subtle)",
                   backgroundColor: "var(--bg-surface)",
@@ -210,10 +248,11 @@ export default function HomePage() {
             <h2 className="text-2xl font-semibold">Proposed Events & FDP</h2>
             <Link
               href="/events"
-              className="text-sm font-semibold underline underline-offset-4"
+              className="group inline-flex items-center gap-1 text-sm font-semibold underline underline-offset-4"
               style={{ color: "var(--accent-plum)" }}
             >
-              All events →
+              All events
+              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" aria-hidden="true" />
             </Link>
           </div>
 
@@ -221,7 +260,7 @@ export default function HomePage() {
             {UPCOMING_EVENTS.slice(0, 3).map((ev) => (
               <div
                 key={ev.id}
-                className="rounded-lg border p-4"
+                className="nexus-card rounded-lg border p-4"
                 style={{
                   borderColor: "var(--border-subtle)",
                   backgroundColor: "var(--bg-surface)",

@@ -10,7 +10,7 @@ export function Footer() {
         color: "var(--text-muted)",
       }}
     >
-      <div className="mx-auto flex max-w-7xl flex-col justify-between gap-6 px-4 sm:flex-row sm:px-6">
+      <div className="flex w-full flex-col justify-between gap-6 px-4 sm:flex-row sm:px-8 lg:px-10">
         <div>
           <p className="font-notebook text-base font-semibold" style={{ color: "var(--text-teal)" }}>
             MVSR Quantum Nexus

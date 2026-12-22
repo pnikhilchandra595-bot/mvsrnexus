@@ -109,7 +109,7 @@ export default function AdminPage() {
   };
 
   return (
-    <div className="mx-auto max-w-7xl space-y-10 px-4 py-8 sm:px-6">
+    <div className="w-full space-y-10 px-4 py-8 sm:px-8 lg:px-10">
       <div>
         <p className="font-code text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--accent-helium)" }}>
           Governance & FDP Administration

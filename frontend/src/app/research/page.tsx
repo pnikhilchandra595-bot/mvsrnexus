@@ -13,7 +13,7 @@ export default function ResearchPage() {
       : RESEARCH_VERTICALS.filter((v) => v.id === filter);
 
   return (
-    <div className="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6">
+    <div className="w-full space-y-8 px-4 py-8 sm:px-8 lg:px-10">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="font-code text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--accent-helium)" }}>

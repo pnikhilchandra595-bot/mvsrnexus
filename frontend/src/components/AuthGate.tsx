@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Navbar } from "./Navbar";
 import { Footer } from "./Footer";
 import { CommandSearch } from "./CommandSearch";
+import { QuantumCursorEffects } from "./QuantumCursorEffects";
 
 export function AuthGate({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -54,8 +55,9 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   if (isLoginPage && !authenticated) {
     return (
       <>
+        <QuantumCursorEffects />
         <Navbar minimal />
-        <main id="main-content" className="flex-1">
+        <main id="main-content" className="flex-1 w-full">
           {children}
         </main>
       </>
@@ -64,9 +66,10 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
 
   return (
     <>
+      <QuantumCursorEffects />
       <Navbar />
       <CommandSearch />
-      <main id="main-content" className="flex-1">
+      <main id="main-content" className="flex-1 w-full">
         {children}
       </main>
       <Footer />
