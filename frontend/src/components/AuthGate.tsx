@@ -6,6 +6,8 @@ import { Navbar } from "./Navbar";
 import { Footer } from "./Footer";
 import { CommandSearch } from "./CommandSearch";
 import { QuantumCursorEffects } from "./QuantumCursorEffects";
+import { RouteProgressBar } from "./RouteProgressBar";
+import { ToastHost } from "./ToastHost";
 
 export function AuthGate({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -66,10 +68,12 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
 
   return (
     <>
+      <RouteProgressBar />
       <QuantumCursorEffects />
+      <ToastHost />
       <Navbar />
       <CommandSearch />
-      <main id="main-content" className="flex-1 w-full">
+      <main id="main-content" className="relative z-10 flex-1 w-full">
         {children}
       </main>
       <Footer />

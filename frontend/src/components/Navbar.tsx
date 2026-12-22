@@ -161,15 +161,15 @@ export function Navbar({ minimal = false }: { minimal?: boolean }) {
       }}
     >
       {/* Primary Bar */}
-      <div className="flex w-full items-center justify-between px-4 py-3 sm:px-8 lg:px-10">
-        <div className="flex items-center gap-6">
+      <div className="flex w-full items-center justify-between px-4 py-4 sm:px-8 lg:px-10">
+        <div className="flex items-center gap-8">
           <Link
             href={minimal ? "/login" : "/"}
-            className="flex items-center gap-2.5 font-notebook text-lg font-semibold tracking-tight no-underline whitespace-nowrap"
+            className="flex items-center gap-3 font-notebook text-xl font-semibold tracking-tight no-underline whitespace-nowrap sm:text-2xl"
             style={{ color: "var(--text-teal)" }}
           >
             <span
-              className="inline-flex h-7 w-7 items-center justify-center rounded border font-code text-xs font-bold"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-md border font-code text-sm font-bold shadow-sm"
               style={{
                 borderColor: "var(--accent-helium)",
                 color: "var(--accent-helium)",
@@ -257,7 +257,7 @@ export function Navbar({ minimal = false }: { minimal?: boolean }) {
 
               <Link
                 href="/lab"
-                className="ml-2 rounded-md px-3.5 py-1.5 text-xs font-semibold no-underline transition-opacity hover:opacity-90"
+                className="nexus-btn ml-2 rounded-md px-4 py-2 text-sm font-semibold no-underline transition-opacity hover:opacity-90"
                 style={{
                   backgroundColor: "var(--accent-copper)",
                   color: "var(--accent-copper-fg)",
@@ -269,12 +269,12 @@ export function Navbar({ minimal = false }: { minimal?: boolean }) {
           )}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2.5">
           {!minimal && (
             <button
               type="button"
               onClick={openSearch}
-              className="flex items-center gap-2 rounded-md border px-2.5 py-1.5 text-xs font-medium"
+              className="flex items-center gap-2 rounded-md border px-3 py-2 text-xs font-medium sm:text-sm"
               style={{
                 borderColor: "var(--border-subtle)",
                 backgroundColor: "var(--bg-surface)",
@@ -282,9 +282,9 @@ export function Navbar({ minimal = false }: { minimal?: boolean }) {
               }}
               aria-label="Open command search (Ctrl+K)"
             >
-              <Search className="h-3.5 w-3.5" aria-hidden="true" />
+              <Search className="h-4 w-4" aria-hidden="true" />
               <span className="hidden sm:inline">Search</span>
-              <kbd className="hidden rounded border px-1 font-code text-[10px] sm:inline">
+              <kbd className="hidden rounded border px-1.5 py-0.5 font-code text-[10px] sm:inline">
                 Ctrl K
               </kbd>
             </button>
@@ -293,7 +293,7 @@ export function Navbar({ minimal = false }: { minimal?: boolean }) {
           <button
             type="button"
             onClick={cycleTheme}
-            className="flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium"
+            className="flex items-center gap-1.5 rounded-md border px-3 py-2 text-xs font-medium sm:text-sm"
             style={{
               borderColor: "var(--border-subtle)",
               backgroundColor: "var(--bg-surface)",
@@ -303,11 +303,11 @@ export function Navbar({ minimal = false }: { minimal?: boolean }) {
             title="Cycle theme: Lab Light / Lab Dark / Cinematic Navy"
           >
             {theme === "light" ? (
-              <Sun className="h-3.5 w-3.5" aria-hidden="true" />
+              <Sun className="h-4 w-4" aria-hidden="true" />
             ) : theme === "dark" ? (
-              <Moon className="h-3.5 w-3.5" aria-hidden="true" />
+              <Moon className="h-4 w-4" aria-hidden="true" />
             ) : (
-              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+              <Sparkles className="h-4 w-4" aria-hidden="true" />
             )}
             <span className="hidden sm:inline capitalize">{theme}</span>
           </button>
@@ -316,7 +316,7 @@ export function Navbar({ minimal = false }: { minimal?: boolean }) {
             <>
               <Link
                 href="/dashboard"
-                className="hidden rounded-md border px-2.5 py-1.5 font-code text-xs sm:inline no-underline"
+                className="hidden rounded-md border px-3 py-2 font-code text-xs sm:inline no-underline"
                 style={{
                   borderColor: "var(--border-subtle)",
                   backgroundColor: "var(--bg-surface)",
@@ -328,14 +328,14 @@ export function Navbar({ minimal = false }: { minimal?: boolean }) {
               <button
                 type="button"
                 onClick={handleLogout}
-                className="flex items-center gap-1 rounded-md border px-2.5 py-1.5 text-xs font-semibold"
+                className="flex items-center gap-1.5 rounded-md border px-3 py-2 text-xs font-semibold sm:text-sm"
                 style={{
                   borderColor: "var(--border-strong)",
                   backgroundColor: "var(--bg-surface)",
                 }}
                 aria-label="Sign out"
               >
-                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                <LogOut className="h-4 w-4" aria-hidden="true" />
                 <span className="hidden sm:inline">Sign Out</span>
               </button>
             </>
@@ -359,7 +359,7 @@ export function Navbar({ minimal = false }: { minimal?: boolean }) {
         </div>
       </div>
 
-      {/* Secondary Quick-Access Route Ribbon (1-click access on all viewports) */}
+      {/* Full-Width Secondary Quick-Access Route Ribbon */}
       {!minimal && (
         <div
           className="border-t"
@@ -368,14 +368,14 @@ export function Navbar({ minimal = false }: { minimal?: boolean }) {
             backgroundColor: "var(--bg-surface)",
           }}
         >
-          <div className="flex w-full items-center gap-1.5 overflow-x-auto px-4 py-1.5 sm:px-8 lg:px-10">
+          <div className="flex w-full items-center justify-between gap-2 overflow-x-auto px-4 py-2 sm:px-8 lg:px-10">
             {QUICK_RIBBON.map((item) => {
               const active = pathname === item.href;
               return (
                 <Link
                   key={item.href}
                   href={item.href}
-                  className="shrink-0 rounded-full px-3 py-1 text-xs font-medium no-underline transition-colors"
+                  className="shrink-0 flex-1 rounded-full px-3 py-1.5 text-center text-xs font-semibold no-underline transition-colors sm:text-sm"
                   style={{
                     backgroundColor: active ? "var(--accent-copper)" : "transparent",
                     color: active ? "var(--accent-copper-fg)" : "var(--text-muted)",

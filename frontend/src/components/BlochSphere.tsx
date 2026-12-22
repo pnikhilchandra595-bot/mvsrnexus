@@ -10,6 +10,7 @@ interface BlochSphereProps {
 
 export function BlochSphere({ vector, qubitIndex }: BlochSphereProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const orbitRef = useRef({ theta: 0.7, phi: 1.05, dragging: false, lastX: 0, lastY: 0 });
   const [webglError, setWebglError] = useState(false);
 
   useEffect(() => {
@@ -30,8 +31,8 @@ export function BlochSphere({ vector, qubitIndex }: BlochSphereProps) {
       return;
     }
 
-    const width = el.clientWidth || 220;
-    const height = 200;
+    const width = el.clientWidth || 260;
+    const height = 220;
     renderer.setSize(width, height);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     el.innerHTML = "";
@@ -39,49 +40,61 @@ export function BlochSphere({ vector, qubitIndex }: BlochSphereProps) {
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 100);
-    camera.position.set(2.1, 1.4, 2.3);
-    camera.lookAt(0, 0, 0);
 
-    // Wireframe sphere
-    const sphereGeo = new THREE.SphereGeometry(1, 20, 14);
+    // Wireframe sphere + equator ring
+    const sphereGeo = new THREE.SphereGeometry(1, 24, 16);
     const wireMat = new THREE.MeshBasicMaterial({
-      color: 0x2f6f95,
+      color: 0x22d3ee,
       wireframe: true,
       transparent: true,
-      opacity: 0.25,
+      opacity: 0.24,
     });
-    const sphere = new THREE.Mesh(sphereGeo, wireMat);
-    scene.add(sphere);
+    scene.add(new THREE.Mesh(sphereGeo, wireMat));
 
-    // Axes lines (X, Y, Z)
-    const axisMat = new THREE.LineBasicMaterial({ color: 0x6b2d5c, transparent: true, opacity: 0.45 });
+    const eqGeo = new THREE.RingGeometry(0.99, 1.01, 48);
+    const eqMat = new THREE.MeshBasicMaterial({
+      color: 0xc084fc,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.45,
+    });
+    const eq = new THREE.Mesh(eqGeo, eqMat);
+    eq.rotation.x = Math.PI / 2;
+    scene.add(eq);
+
+    // Axes lines
+    const axisMat = new THREE.LineBasicMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.5 });
     const makeAxis = (a: THREE.Vector3, b: THREE.Vector3) => {
       const geo = new THREE.BufferGeometry().setFromPoints([a, b]);
       return new THREE.Line(geo, axisMat);
     };
-    scene.add(makeAxis(new THREE.Vector3(-1.15, 0, 0), new THREE.Vector3(1.15, 0, 0)));
-    scene.add(makeAxis(new THREE.Vector3(0, -1.15, 0), new THREE.Vector3(0, 1.15, 0)));
-    scene.add(makeAxis(new THREE.Vector3(0, 0, -1.15), new THREE.Vector3(0, 0, 1.15)));
+    scene.add(makeAxis(new THREE.Vector3(-1.2, 0, 0), new THREE.Vector3(1.2, 0, 0)));
+    scene.add(makeAxis(new THREE.Vector3(0, -1.2, 0), new THREE.Vector3(0, 1.2, 0)));
+    scene.add(makeAxis(new THREE.Vector3(0, 0, -1.2), new THREE.Vector3(0, 0, 1.2)));
 
-    // Map quantum (x, y, z) -> Three.js (x, z, y) so +Z (|0>) points UP
+    // State vector arrow
     const dir = new THREE.Vector3(vector.x, vector.z, vector.y);
     const length = Math.max(0.05, dir.length());
     const arrow = new THREE.ArrowHelper(
       dir.clone().normalize(),
       new THREE.Vector3(0, 0, 0),
       length,
-      0xa34e27,
-      0.18,
-      0.1
+      0xfacc15,
+      0.2,
+      0.11
     );
     scene.add(arrow);
 
     let frameId = 0;
-    let angle = 0;
     const render = () => {
-      angle += 0.004;
-      camera.position.x = 2.4 * Math.cos(angle);
-      camera.position.z = 2.4 * Math.sin(angle);
+      if (!orbitRef.current.dragging) {
+        orbitRef.current.theta += 0.003;
+      }
+      const r = 2.7;
+      const { theta, phi } = orbitRef.current;
+      camera.position.x = r * Math.sin(phi) * Math.cos(theta);
+      camera.position.y = r * Math.cos(phi);
+      camera.position.z = r * Math.sin(phi) * Math.sin(theta);
       camera.lookAt(0, 0, 0);
       renderer.render(scene, camera);
       frameId = requestAnimationFrame(render);
@@ -102,8 +115,8 @@ export function BlochSphere({ vector, qubitIndex }: BlochSphereProps) {
         backgroundColor: "var(--bg-surface)",
       }}
     >
-      <div className="mb-2 flex items-center justify-between text-xs">
-        <span className="font-semibold">Bloch Sphere — q{qubitIndex}</span>
+      <div className="mb-1.5 flex items-center justify-between text-xs">
+        <span className="font-semibold">Bloch Sphere — q{qubitIndex} (Drag to rotate)</span>
         <span className="font-code" style={{ color: "var(--text-muted)" }}>
           ({vector.x.toFixed(2)}, {vector.y.toFixed(2)}, {vector.z.toFixed(2)})
         </span>
@@ -111,7 +124,7 @@ export function BlochSphere({ vector, qubitIndex }: BlochSphereProps) {
 
       {webglError ? (
         <div
-          className="flex h-[200px] flex-col items-center justify-center rounded border text-xs"
+          className="flex h-[220px] flex-col items-center justify-center rounded border text-xs"
           style={{ borderColor: "var(--border-subtle)", color: "var(--text-muted)" }}
         >
           <p className="font-code">x = {vector.x.toFixed(3)}</p>
@@ -122,10 +135,28 @@ export function BlochSphere({ vector, qubitIndex }: BlochSphereProps) {
       ) : (
         <div
           ref={containerRef}
-          className="h-[200px] w-full overflow-hidden rounded"
-          aria-label={`Bloch sphere for qubit ${qubitIndex} with coordinates x=${vector.x.toFixed(
-            2
-          )}, y=${vector.y.toFixed(2)}, z=${vector.z.toFixed(2)}`}
+          onPointerDown={(e) => {
+            orbitRef.current.dragging = true;
+            orbitRef.current.lastX = e.clientX;
+            orbitRef.current.lastY = e.clientY;
+          }}
+          onPointerMove={(e) => {
+            if (!orbitRef.current.dragging) return;
+            const dx = e.clientX - orbitRef.current.lastX;
+            const dy = e.clientY - orbitRef.current.lastY;
+            orbitRef.current.lastX = e.clientX;
+            orbitRef.current.lastY = e.clientY;
+            orbitRef.current.theta += dx * 0.012;
+            orbitRef.current.phi = Math.max(0.25, Math.min(2.85, orbitRef.current.phi - dy * 0.012));
+          }}
+          onPointerUp={() => {
+            orbitRef.current.dragging = false;
+          }}
+          onPointerLeave={() => {
+            orbitRef.current.dragging = false;
+          }}
+          className="h-[220px] w-full cursor-grab overflow-hidden rounded active:cursor-grabbing"
+          aria-label={`Interactive 3D Bloch sphere for qubit ${qubitIndex}`}
         />
       )}
     </div>

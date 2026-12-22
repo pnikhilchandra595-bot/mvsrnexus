@@ -11,6 +11,7 @@ import {
 } from "@/lib/quantum/simulator";
 import type { CircuitSpec, GateType, NoiseConfig, PlacedGate } from "@/lib/quantum/types";
 import { BlochSphere } from "./BlochSphere";
+import { showToast } from "./ToastHost";
 import { Copy, Play, RotateCcw, Share2, Trash2 } from "lucide-react";
 
 const GATE_PALETTE: Array<{ type: GateType; label: string; twoQubit?: boolean }> = [
@@ -106,7 +107,7 @@ export function CircuitStudio({ compact = false, initialPreset = "bell" }: Circu
   const [scrubberIndex, setScrubberIndex] = useState<number | null>(null);
   const [selectedQubitForBloch, setSelectedQubitForBloch] = useState(0);
   const [codeTab, setCodeTab] = useState<"qiskit" | "qasm">("qiskit");
-  const [copiedMsg, setCopiedMsg] = useState<string | null>(null);
+  const [pulseKey, setPulseKey] = useState(0);
 
   // Restore circuit from ?c= URL parameter on /lab
   useEffect(() => {
@@ -202,32 +203,39 @@ export function CircuitStudio({ compact = false, initialPreset = "bell" }: Circu
     const encoded = encodeCircuitToQuery(spec);
     const url = `${window.location.origin}/lab?c=${encoded}`;
     await navigator.clipboard?.writeText(url);
-    setCopiedMsg("Share link copied");
-    setTimeout(() => setCopiedMsg(null), 2500);
+    showToast("Shareable circuit link copied to clipboard");
   };
 
   const codeText = codeTab === "qiskit" ? toQiskitCode(spec) : toOpenQASM(spec);
 
   const handleCopyCode = async () => {
     await navigator.clipboard?.writeText(codeText);
-    setCopiedMsg(`${codeTab === "qiskit" ? "Qiskit" : "OpenQASM"} copied`);
-    setTimeout(() => setCopiedMsg(null), 2500);
+    showToast(`${codeTab === "qiskit" ? "Qiskit" : "OpenQASM 2.0"} code copied`);
   };
 
-  // Top basis states sorted by probability for readable histogram
+  // Top basis states sorted by probability with complex amplitude & phase angle
   const basisEntries = useMemo(() => {
-    const entries: Array<{ label: string; ideal: number; noisy?: number }> = [];
+    const entries: Array<{
+      label: string;
+      ideal: number;
+      noisy?: number;
+      re: number;
+      im: number;
+      phaseDeg: number;
+    }> = [];
     const dim = 1 << spec.qubits;
     for (let i = 0; i < dim; i++) {
       const label = i.toString(2).padStart(spec.qubits, "0");
       const ideal = activeSnapshot.probabilities[i] ?? 0;
       const noisy = simResult.noisyProbabilities?.[i];
+      const amp = activeSnapshot.amplitudes[i] ?? { re: 0, im: 0 };
+      const phaseDeg = (Math.atan2(amp.im, amp.re) * 180) / Math.PI;
       if (ideal > 0.005 || (noisy !== undefined && noisy > 0.005) || dim <= 8) {
-        entries.push({ label, ideal, noisy });
+        entries.push({ label, ideal, noisy, re: amp.re, im: amp.im, phaseDeg });
       }
     }
     return entries.slice(0, 16);
-  }, [spec.qubits, activeSnapshot.probabilities, simResult.noisyProbabilities]);
+  }, [spec.qubits, activeSnapshot.probabilities, activeSnapshot.amplitudes, simResult.noisyProbabilities]);
 
   return (
     <div
@@ -294,8 +302,11 @@ export function CircuitStudio({ compact = false, initialPreset = "bell" }: Circu
 
           <button
             type="button"
-            onClick={() => setShotsSeed((s) => s + 1)}
-            className="flex items-center gap-1 rounded px-3 py-1 text-xs font-semibold"
+            onClick={() => {
+              setShotsSeed((s) => s + 1);
+              setPulseKey((k) => k + 1);
+            }}
+            className="nexus-btn flex items-center gap-1 rounded px-3 py-1 text-xs font-semibold"
             style={{
               backgroundColor: "var(--accent-copper)",
               color: "var(--accent-copper-fg)",
@@ -333,12 +344,6 @@ export function CircuitStudio({ compact = false, initialPreset = "bell" }: Circu
           )}
         </div>
       </div>
-
-      {copiedMsg && (
-        <p className="mt-2 text-xs font-semibold" style={{ color: "var(--accent-plum)" }} role="status">
-          {copiedMsg}
-        </p>
-      )}
 
       {/* Gate shelf (tap gate, then tap wire) */}
       <div className="mt-3 flex flex-wrap items-center gap-1.5" role="toolbar" aria-label="Quantum gate shelf">
@@ -399,12 +404,15 @@ export function CircuitStudio({ compact = false, initialPreset = "bell" }: Circu
                 q{q} |0⟩
               </button>
 
-              {/* Wire line */}
+              {/* Wire line + signal pulse */}
               <div className="relative grid flex-1 grid-cols-5 gap-2 sm:grid-cols-8" style={{ gridTemplateColumns: `repeat(${maxSteps}, minmax(0, 1fr))` }}>
                 <div
                   className="pointer-events-none absolute inset-x-0 top-1/2 h-px -translate-y-1/2"
                   style={{ backgroundColor: "var(--border-strong)" }}
                 />
+                {pulseKey > 0 && (
+                  <span key={`${pulseKey}-${q}`} className="wire-pulse-dot pointer-events-none" />
+                )}
 
                 {Array.from({ length: maxSteps }, (_, step) => {
                   const gateHere = spec.gates.find((g) => g.step === step && g.target === q);
@@ -529,10 +537,29 @@ export function CircuitStudio({ compact = false, initialPreset = "bell" }: Circu
             {basisEntries.map((entry) => (
               <div key={entry.label} className="flex items-center gap-2 text-xs">
                 <span className="w-16 shrink-0 font-code">|{entry.label}⟩</span>
+                {/* Circular Phase Dial */}
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 20 20"
+                  className="shrink-0"
+                  aria-label={`Phase ${entry.phaseDeg.toFixed(0)} degrees`}
+                >
+                  <circle cx="10" cy="10" r="8" fill="none" stroke="var(--border-strong)" strokeWidth="1.5" />
+                  <line
+                    x1="10"
+                    y1="10"
+                    x2={10 + 7 * Math.cos((entry.phaseDeg * Math.PI) / 180)}
+                    y2={10 - 7 * Math.sin((entry.phaseDeg * Math.PI) / 180)}
+                    stroke="var(--accent-helium)"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                  />
+                </svg>
                 <div className="flex-1 space-y-1">
                   <div className="h-3 w-full overflow-hidden rounded bg-black/5 dark:bg-white/10">
                     <div
-                      className="h-full transition-all"
+                      className="h-full transition-all duration-300"
                       style={{
                         width: `${Math.round(entry.ideal * 100)}%`,
                         backgroundColor: "var(--accent-brass)",
@@ -542,7 +569,7 @@ export function CircuitStudio({ compact = false, initialPreset = "bell" }: Circu
                   {noise.enabled && entry.noisy !== undefined && (
                     <div className="h-2 w-full overflow-hidden rounded bg-black/5 dark:bg-white/10">
                       <div
-                        className="h-full transition-all"
+                        className="h-full transition-all duration-300"
                         style={{
                           width: `${Math.round(entry.noisy * 100)}%`,
                           backgroundColor: "var(--accent-helium)",
@@ -551,6 +578,9 @@ export function CircuitStudio({ compact = false, initialPreset = "bell" }: Circu
                     </div>
                   )}
                 </div>
+                <span className="hidden w-28 shrink-0 text-right font-code text-[11px] sm:inline" style={{ color: "var(--text-muted)" }}>
+                  {entry.re.toFixed(2)}{entry.im >= 0 ? "+" : ""}{entry.im.toFixed(2)}i
+                </span>
                 <span className="w-14 shrink-0 text-right font-code">
                   {(entry.ideal * 100).toFixed(1)}%
                 </span>
