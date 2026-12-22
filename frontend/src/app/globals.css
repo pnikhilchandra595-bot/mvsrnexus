@@ -80,7 +80,18 @@ body {
   color: var(--text-teal);
   min-height: 100vh;
   line-height: 1.6;
+  font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
+}
+
+/* High-craft architectural card hover */
+.nexus-card {
+  transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+}
+.nexus-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--border-strong);
+  box-shadow: 0 10px 28px -12px rgba(0, 0, 0, 0.35);
 }
 
 h1,

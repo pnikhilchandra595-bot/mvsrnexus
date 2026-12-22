@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ChevronDown,
   LogOut,
@@ -51,13 +51,28 @@ const NAV_GROUPS = [
       { href: "/internships", label: "Internships", desc: "Student research tracks" },
       { href: "/gallery", label: "Media Gallery", desc: "Lab & event archive" },
       { href: "/dashboard", label: "Member Portal", desc: "Role workspace & progress" },
+      { href: "/admin", label: "Admin Console", desc: "FDP registrations & approvals" },
     ],
   },
+];
+
+const QUICK_RIBBON = [
+  { href: "/", label: "Overview" },
+  { href: "/foundations", label: "Foundations" },
+  { href: "/lab", label: "Circuit Studio" },
+  { href: "/learn", label: "Learning Map" },
+  { href: "/courses", label: "Courses" },
+  { href: "/research", label: "Research" },
+  { href: "/events", label: "FDP & Events" },
+  { href: "/library", label: "Library" },
+  { href: "/ecosystem", label: "Ecosystem" },
+  { href: "/dashboard", label: "Portal" },
 ];
 
 export function Navbar({ minimal = false }: { minimal?: boolean }) {
   const pathname = usePathname();
   const router = useRouter();
+  const navRef = useRef<HTMLDivElement>(null);
   const [theme, setTheme] = useState<ThemeMode>("navy");
   const [mobileOpen, setMobileOpen] = useState(false);
   const [openGroup, setOpenGroup] = useState<string | null>(null);
@@ -94,6 +109,23 @@ export function Navbar({ minimal = false }: { minimal?: boolean }) {
     setMobileOpen(false);
   }, [pathname]);
 
+  useEffect(() => {
+    const handleOutside = (e: MouseEvent) => {
+      if (navRef.current && !navRef.current.contains(e.target as Node)) {
+        setOpenGroup(null);
+      }
+    };
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpenGroup(null);
+    };
+    document.addEventListener("mousedown", handleOutside);
+    window.addEventListener("keydown", handleEsc);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      window.removeEventListener("keydown", handleEsc);
+    };
+  }, []);
+
   const cycleTheme = () => {
     const order: ThemeMode[] = ["light", "dark", "navy"];
     const next = order[(order.indexOf(theme) + 1) % order.length];
@@ -121,20 +153,32 @@ export function Navbar({ minimal = false }: { minimal?: boolean }) {
 
   return (
     <header
-      className="sticky top-0 z-40 border-b backdrop-blur-md"
+      ref={navRef}
+      className="sticky top-0 z-40 border-b backdrop-blur-xl"
       style={{
         backgroundColor: "var(--bg-frost)",
         borderColor: "var(--border-subtle)",
       }}
     >
+      {/* Primary Bar */}
       <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
         <div className="flex items-center gap-6">
           <Link
             href={minimal ? "/login" : "/"}
-            className="font-notebook text-lg font-semibold tracking-tight no-underline whitespace-nowrap"
+            className="flex items-center gap-2.5 font-notebook text-lg font-semibold tracking-tight no-underline whitespace-nowrap"
             style={{ color: "var(--text-teal)" }}
           >
-            MVSR Quantum Nexus
+            <span
+              className="inline-flex h-7 w-7 items-center justify-center rounded border font-code text-xs font-bold"
+              style={{
+                borderColor: "var(--accent-helium)",
+                color: "var(--accent-helium)",
+                backgroundColor: "var(--bg-surface)",
+              }}
+            >
+              |ψ⟩
+            </span>
+            <span>MVSR Quantum Nexus</span>
           </Link>
 
           {!minimal && (
@@ -146,56 +190,65 @@ export function Navbar({ minimal = false }: { minimal?: boolean }) {
                   <div
                     key={group.label}
                     className="relative"
+                    onMouseEnter={() => setOpenGroup(group.label)}
                     onMouseLeave={() => setOpenGroup(null)}
                   >
                     <button
                       type="button"
                       onClick={() => setOpenGroup(isOpen ? null : group.label)}
-                      onMouseEnter={() => setOpenGroup(group.label)}
                       aria-expanded={isOpen}
-                      className="flex items-center gap-1 rounded px-3 py-1.5 text-sm font-medium transition-colors"
+                      className="flex items-center gap-1 rounded-md px-3 py-1.5 text-sm font-medium transition-colors"
                       style={{
                         color: isGroupActive ? "var(--accent-plum)" : "var(--text-teal)",
                         backgroundColor: isOpen ? "var(--bg-surface)" : "transparent",
                       }}
                     >
                       {group.label}
-                      <ChevronDown className="h-3.5 w-3.5 opacity-70" aria-hidden="true" />
+                      <ChevronDown
+                        className={`h-3.5 w-3.5 opacity-70 transition-transform ${
+                          isOpen ? "rotate-180" : ""
+                        }`}
+                        aria-hidden="true"
+                      />
                     </button>
 
                     {isOpen && (
-                      <div
-                        className="absolute left-0 top-full z-50 mt-1 w-64 rounded-lg border p-2 shadow-xl"
-                        style={{
-                          backgroundColor: "var(--bg-elevated)",
-                          borderColor: "var(--border-strong)",
-                        }}
-                      >
-                        {group.items.map((item) => {
-                          const active = pathname === item.href;
-                          return (
-                            <Link
-                              key={item.href}
-                              href={item.href}
-                              className="block rounded-md px-3 py-2 no-underline transition-colors hover:bg-black/5 dark:hover:bg-white/10"
-                              style={{
-                                backgroundColor: active ? "var(--bg-surface)" : "transparent",
-                              }}
-                            >
-                              <div
-                                className="text-sm font-semibold"
+                      /* pt-2 bridges the gap so mouse never leaves the hover area */
+                      <div className="absolute left-0 top-full z-50 w-72 pt-2">
+                        <div
+                          className="rounded-lg border p-2 shadow-2xl"
+                          style={{
+                            backgroundColor: "var(--bg-elevated)",
+                            borderColor: "var(--border-strong)",
+                          }}
+                        >
+                          {group.items.map((item) => {
+                            const active = pathname === item.href;
+                            return (
+                              <Link
+                                key={item.href}
+                                href={item.href}
+                                onClick={() => setOpenGroup(null)}
+                                className="block rounded-md px-3 py-2 no-underline transition-colors hover:bg-black/5 dark:hover:bg-white/10"
                                 style={{
-                                  color: active ? "var(--accent-plum)" : "var(--text-teal)",
+                                  backgroundColor: active ? "var(--bg-surface)" : "transparent",
                                 }}
                               >
-                                {item.label}
-                              </div>
-                              <div className="text-[11px]" style={{ color: "var(--text-muted)" }}>
-                                {item.desc}
-                              </div>
-                            </Link>
-                          );
-                        })}
+                                <div
+                                  className="text-sm font-semibold"
+                                  style={{
+                                    color: active ? "var(--accent-plum)" : "var(--text-teal)",
+                                  }}
+                                >
+                                  {item.label}
+                                </div>
+                                <div className="text-[11px]" style={{ color: "var(--text-muted)" }}>
+                                  {item.desc}
+                                </div>
+                              </Link>
+                            );
+                          })}
+                        </div>
                       </div>
                     )}
                   </div>
@@ -204,13 +257,13 @@ export function Navbar({ minimal = false }: { minimal?: boolean }) {
 
               <Link
                 href="/lab"
-                className="ml-2 rounded px-3 py-1.5 text-xs font-semibold no-underline"
+                className="ml-2 rounded-md px-3.5 py-1.5 text-xs font-semibold no-underline transition-opacity hover:opacity-90"
                 style={{
                   backgroundColor: "var(--accent-copper)",
                   color: "var(--accent-copper-fg)",
                 }}
               >
-                Open Lab
+                Open Studio
               </Link>
             </nav>
           )}
@@ -221,7 +274,7 @@ export function Navbar({ minimal = false }: { minimal?: boolean }) {
             <button
               type="button"
               onClick={openSearch}
-              className="flex items-center gap-2 rounded border px-2.5 py-1.5 text-xs font-medium"
+              className="flex items-center gap-2 rounded-md border px-2.5 py-1.5 text-xs font-medium"
               style={{
                 borderColor: "var(--border-subtle)",
                 backgroundColor: "var(--bg-surface)",
@@ -240,7 +293,7 @@ export function Navbar({ minimal = false }: { minimal?: boolean }) {
           <button
             type="button"
             onClick={cycleTheme}
-            className="flex items-center gap-1.5 rounded border px-2.5 py-1.5 text-xs font-medium"
+            className="flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium"
             style={{
               borderColor: "var(--border-subtle)",
               backgroundColor: "var(--bg-surface)",
@@ -263,7 +316,7 @@ export function Navbar({ minimal = false }: { minimal?: boolean }) {
             <>
               <Link
                 href="/dashboard"
-                className="hidden rounded border px-2.5 py-1.5 font-code text-xs sm:inline"
+                className="hidden rounded-md border px-2.5 py-1.5 font-code text-xs sm:inline no-underline"
                 style={{
                   borderColor: "var(--border-subtle)",
                   backgroundColor: "var(--bg-surface)",
@@ -275,7 +328,7 @@ export function Navbar({ minimal = false }: { minimal?: boolean }) {
               <button
                 type="button"
                 onClick={handleLogout}
-                className="flex items-center gap-1 rounded border px-2.5 py-1.5 text-xs font-semibold"
+                className="flex items-center gap-1 rounded-md border px-2.5 py-1.5 text-xs font-semibold"
                 style={{
                   borderColor: "var(--border-strong)",
                   backgroundColor: "var(--bg-surface)",
@@ -292,7 +345,7 @@ export function Navbar({ minimal = false }: { minimal?: boolean }) {
             <button
               type="button"
               onClick={() => setMobileOpen((v) => !v)}
-              className="rounded border p-2 lg:hidden"
+              className="rounded-md border p-2 lg:hidden"
               style={{
                 borderColor: "var(--border-subtle)",
                 backgroundColor: "var(--bg-surface)",
@@ -305,6 +358,36 @@ export function Navbar({ minimal = false }: { minimal?: boolean }) {
           )}
         </div>
       </div>
+
+      {/* Secondary Quick-Access Route Ribbon (1-click access on all viewports) */}
+      {!minimal && (
+        <div
+          className="border-t"
+          style={{
+            borderColor: "var(--border-subtle)",
+            backgroundColor: "var(--bg-surface)",
+          }}
+        >
+          <div className="mx-auto flex max-w-7xl items-center gap-1.5 overflow-x-auto px-4 py-1.5 sm:px-6">
+            {QUICK_RIBBON.map((item) => {
+              const active = pathname === item.href;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className="shrink-0 rounded-full px-3 py-1 text-xs font-medium no-underline transition-colors"
+                  style={{
+                    backgroundColor: active ? "var(--accent-copper)" : "transparent",
+                    color: active ? "var(--accent-copper-fg)" : "var(--text-muted)",
+                  }}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {!minimal && mobileOpen && (
         <nav
