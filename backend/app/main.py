@@ -1,4 +1,11 @@
+import os
+import sys
 from contextlib import asynccontextmanager
+
+_BACKEND_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if _BACKEND_ROOT not in sys.path:
+    sys.path.insert(0, _BACKEND_ROOT)
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.api.v1.router import router as v1_router
@@ -11,6 +18,9 @@ async def lifespan(_: FastAPI):
     Base.metadata.create_all(bind=engine)
     yield
 
+
+# Ensure tables exist even in serverless environments where lifespan may not run
+Base.metadata.create_all(bind=engine)
 
 app = FastAPI(title=settings.app_name, lifespan=lifespan)
 
