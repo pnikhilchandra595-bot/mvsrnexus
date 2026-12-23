@@ -25,16 +25,24 @@ export default function HomePage() {
         <div className="flex flex-wrap items-center gap-4">
           <span className="inline-flex items-center gap-2 font-code font-semibold" style={{ color: "var(--accent-helium)" }}>
             <span className="live-dot inline-block h-2 w-2 rounded-full" style={{ backgroundColor: "var(--accent-helium)" }} />
-            SIMULATOR ONLINE
+            Simulator Active (2¹⁰)
           </span>
-          <span className="font-code" style={{ color: "var(--text-muted)" }}>
-            Hilbert Space: up to 2¹⁰ · NISQ Noise Model Ready · Ctrl+K Command Palette
+          <span className="inline-flex items-center gap-2 font-code font-semibold" style={{ color: "var(--accent-plum)" }}>
+            <span className="live-dot inline-block h-2 w-2 rounded-full" style={{ backgroundColor: "var(--accent-plum)" }} />
+            Pyodide Worker Ready
+          </span>
+          <span className="inline-flex items-center gap-2 font-code font-semibold" style={{ color: "var(--accent-brass)" }}>
+            <span className="live-dot inline-block h-2 w-2 rounded-full" style={{ backgroundColor: "var(--accent-brass)" }} />
+            5-Day FDP Open
+          </span>
+          <span className="hidden font-code xl:inline" style={{ color: "var(--text-muted)" }}>
+            · Ctrl+K Command Palette
           </span>
         </div>
         <Link
           href="/lab"
           className="group inline-flex items-center gap-1 font-code font-semibold no-underline"
-          style={{ color: "var(--accent-plum)" }}
+          style={{ color: "var(--accent-helium)" }}
         >
           Open Full Studio
           <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" aria-hidden="true" />

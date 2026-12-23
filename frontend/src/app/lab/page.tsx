@@ -72,11 +72,13 @@ export default function LabPage() {
 
       <CircuitStudio key={`${presetKey}-${studioVersion}`} initialPreset={presetKey} />
 
-      {workbenchTab === "experiments" ? (
-        <LabExperiments onLoadPreset={handleLoadPreset} />
-      ) : (
-        <PythonRunner />
-      )}
+      <div key={workbenchTab} className="tab-panel-enter">
+        {workbenchTab === "experiments" ? (
+          <LabExperiments onLoadPreset={handleLoadPreset} />
+        ) : (
+          <PythonRunner />
+        )}
+      </div>
     </div>
   );
 }

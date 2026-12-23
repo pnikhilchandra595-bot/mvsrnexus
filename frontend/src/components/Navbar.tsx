@@ -73,10 +73,17 @@ export function Navbar({ minimal = false }: { minimal?: boolean }) {
   const pathname = usePathname();
   const router = useRouter();
   const navRef = useRef<HTMLDivElement>(null);
+  const ribbonRef = useRef<HTMLDivElement>(null);
   const [theme, setTheme] = useState<ThemeMode>("navy");
   const [mobileOpen, setMobileOpen] = useState(false);
   const [openGroup, setOpenGroup] = useState<string | null>(null);
   const [userRole, setUserRole] = useState<string | null>(null);
+  const [scrolled, setScrolled] = useState(false);
+  const [pillStyle, setPillStyle] = useState<{ left: number; width: number; opacity: number }>({
+    left: 0,
+    width: 0,
+    opacity: 0,
+  });
 
   const applyTheme = (mode: ThemeMode) => {
     document.documentElement.classList.remove("dark", "navy");
@@ -118,17 +125,39 @@ export function Navbar({ minimal = false }: { minimal?: boolean }) {
     const handleEsc = (e: KeyboardEvent) => {
       if (e.key === "Escape") setOpenGroup(null);
     };
+    const handleScroll = () => setScrolled(window.scrollY > 12);
+    handleScroll();
     document.addEventListener("mousedown", handleOutside);
     window.addEventListener("keydown", handleEsc);
+    window.addEventListener("scroll", handleScroll, { passive: true });
     return () => {
       document.removeEventListener("mousedown", handleOutside);
       window.removeEventListener("keydown", handleEsc);
+      window.removeEventListener("scroll", handleScroll);
     };
   }, []);
 
-  const cycleTheme = () => {
-    const order: ThemeMode[] = ["light", "dark", "navy"];
-    const next = order[(order.indexOf(theme) + 1) % order.length];
+  useEffect(() => {
+    const updatePill = () => {
+      const container = ribbonRef.current;
+      if (!container) return;
+      const activeEl = container.querySelector<HTMLAnchorElement>('[data-active="true"]');
+      if (activeEl) {
+        setPillStyle({
+          left: activeEl.offsetLeft,
+          width: activeEl.offsetWidth,
+          opacity: 1,
+        });
+      } else {
+        setPillStyle((p) => ({ ...p, opacity: 0 }));
+      }
+    };
+    updatePill();
+    window.addEventListener("resize", updatePill);
+    return () => window.removeEventListener("resize", updatePill);
+  }, [pathname]);
+
+  const selectTheme = (next: ThemeMode) => {
     setTheme(next);
     applyTheme(next);
     localStorage.setItem("nexus-theme", next);
@@ -154,10 +183,13 @@ export function Navbar({ minimal = false }: { minimal?: boolean }) {
   return (
     <header
       ref={navRef}
-      className="sticky top-0 z-40 border-b backdrop-blur-xl"
+      className={`sticky top-0 z-40 border-b transition-all duration-300 ${
+        scrolled ? "backdrop-blur-2xl" : "backdrop-blur-xl"
+      }`}
       style={{
         backgroundColor: "var(--bg-frost)",
-        borderColor: "var(--border-subtle)",
+        borderColor: scrolled ? "var(--border-strong)" : "var(--border-subtle)",
+        boxShadow: scrolled ? "0 10px 30px -14px rgba(34, 211, 238, 0.25)" : "none",
       }}
     >
       {/* Primary Bar */}
@@ -290,27 +322,43 @@ export function Navbar({ minimal = false }: { minimal?: boolean }) {
             </button>
           )}
 
-          <button
-            type="button"
-            onClick={cycleTheme}
-            className="flex items-center gap-1.5 rounded-md border px-3 py-2 text-xs font-medium sm:text-sm"
+          <div
+            className="flex items-center rounded-md border p-0.5"
             style={{
               borderColor: "var(--border-subtle)",
               backgroundColor: "var(--bg-surface)",
-              color: "var(--text-teal)",
             }}
-            aria-label={`Current theme: ${theme}. Click to switch theme.`}
-            title="Cycle theme: Lab Light / Lab Dark / Cinematic Navy"
+            role="group"
+            aria-label="Theme switcher"
           >
-            {theme === "light" ? (
-              <Sun className="h-4 w-4" aria-hidden="true" />
-            ) : theme === "dark" ? (
-              <Moon className="h-4 w-4" aria-hidden="true" />
-            ) : (
-              <Sparkles className="h-4 w-4" aria-hidden="true" />
-            )}
-            <span className="hidden sm:inline capitalize">{theme}</span>
-          </button>
+            {(
+              [
+                { mode: "light" as const, icon: Sun, title: "Lab Light" },
+                { mode: "dark" as const, icon: Moon, title: "Lab Dark" },
+                { mode: "navy" as const, icon: Sparkles, title: "Cinematic Navy" },
+              ] as const
+            ).map(({ mode, icon: Icon, title }) => {
+              const active = theme === mode;
+              return (
+                <button
+                  key={mode}
+                  type="button"
+                  onClick={() => selectTheme(mode)}
+                  aria-pressed={active}
+                  title={title}
+                  aria-label={`Switch to ${title} theme`}
+                  className="flex items-center gap-1 rounded px-2 py-1.5 text-xs font-medium transition-colors"
+                  style={{
+                    backgroundColor: active ? "var(--accent-copper)" : "transparent",
+                    color: active ? "var(--accent-copper-fg)" : "var(--text-muted)",
+                  }}
+                >
+                  <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span className="hidden xl:inline capitalize">{mode}</span>
+                </button>
+              );
+            })}
+          </div>
 
           {!minimal && userRole && (
             <>
@@ -368,16 +416,30 @@ export function Navbar({ minimal = false }: { minimal?: boolean }) {
             backgroundColor: "var(--bg-surface)",
           }}
         >
-          <div className="flex w-full items-center justify-between gap-2 overflow-x-auto px-4 py-2 sm:px-8 lg:px-10">
+          <div
+            ref={ribbonRef}
+            className="relative flex w-full items-center justify-between gap-2 overflow-x-auto px-4 py-2 sm:px-8 lg:px-10"
+          >
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute top-2 bottom-2 rounded-full transition-all duration-300 ease-out"
+              style={{
+                left: pillStyle.left,
+                width: pillStyle.width,
+                opacity: pillStyle.opacity,
+                backgroundColor: "var(--accent-copper)",
+                boxShadow: "0 4px 14px -4px var(--accent-copper)",
+              }}
+            />
             {QUICK_RIBBON.map((item) => {
               const active = pathname === item.href;
               return (
                 <Link
                   key={item.href}
                   href={item.href}
-                  className="shrink-0 flex-1 rounded-full px-3 py-1.5 text-center text-xs font-semibold no-underline transition-colors sm:text-sm"
+                  data-active={active}
+                  className="relative z-10 shrink-0 flex-1 rounded-full px-3 py-1.5 text-center text-xs font-semibold no-underline transition-colors sm:text-sm"
                   style={{
-                    backgroundColor: active ? "var(--accent-copper)" : "transparent",
                     color: active ? "var(--accent-copper-fg)" : "var(--text-muted)",
                   }}
                 >

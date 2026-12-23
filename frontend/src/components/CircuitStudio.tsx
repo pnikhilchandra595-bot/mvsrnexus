@@ -28,6 +28,26 @@ const GATE_PALETTE: Array<{ type: GateType; label: string; twoQubit?: boolean }>
   { type: "MEASURE", label: "M" },
 ];
 
+function getGateStyle(type: GateType) {
+  if (type === "MEASURE") {
+    return { bg: "var(--accent-brass)", fg: "#12302F", border: "var(--accent-brass)" };
+  }
+  if (type === "RX" || type === "RY" || type === "RZ") {
+    return { bg: "var(--accent-plum)", fg: "#ffffff", border: "var(--accent-plum)" };
+  }
+  if (type === "CNOT" || type === "CZ" || type === "SWAP") {
+    return { bg: "var(--accent-helium)", fg: "#0a1128", border: "var(--accent-helium)" };
+  }
+  return { bg: "var(--accent-copper)", fg: "var(--accent-copper-fg)", border: "var(--accent-copper)" };
+}
+
+function formatGateLabel(type: GateType) {
+  if (type === "CNOT") return "⊕";
+  if (type === "MEASURE") return "M";
+  if (type === "RY") return "RY";
+  return type;
+}
+
 export const PRESET_CIRCUITS: Record<string, CircuitSpec> = {
   bell: {
     qubits: 2,
@@ -108,6 +128,7 @@ export function CircuitStudio({ compact = false, initialPreset = "bell" }: Circu
   const [selectedQubitForBloch, setSelectedQubitForBloch] = useState(0);
   const [codeTab, setCodeTab] = useState<"qiskit" | "qasm">("qiskit");
   const [pulseKey, setPulseKey] = useState(0);
+  const [hoverCell, setHoverCell] = useState<{ qubit: number; step: number } | null>(null);
 
   // Restore circuit from ?c= URL parameter on /lab
   useEffect(() => {
@@ -275,30 +296,36 @@ export function CircuitStudio({ compact = false, initialPreset = "bell" }: Circu
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {Object.entries(PRESET_CIRCUITS).map(([key, preset]) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => {
-                setSpec(preset);
-                setScrubberIndex(null);
-                setPendingControl(null);
-              }}
-              className="rounded border px-2 py-1 text-xs font-medium"
-              style={{
-                borderColor: "var(--border-subtle)",
-                backgroundColor: "var(--bg-elevated)",
-              }}
-            >
-              {key === "bell"
-                ? "Bell"
-                : key === "superposition"
-                ? "Superposition"
-                : key === "interference"
-                ? "Interference"
-                : "GHZ"}
-            </button>
-          ))}
+          {Object.entries(PRESET_CIRCUITS).map(([key, preset]) => {
+            const active = spec.title === preset.title;
+            return (
+              <button
+                key={key}
+                type="button"
+                onClick={() => {
+                  setSpec(preset);
+                  setScrubberIndex(null);
+                  setPendingControl(null);
+                }}
+                className="rounded-full border px-2.5 py-1 text-xs font-medium transition-colors"
+                style={{
+                  borderColor: active ? "var(--accent-helium)" : "var(--border-subtle)",
+                  backgroundColor: active ? "var(--accent-helium)" : "var(--bg-elevated)",
+                  color: active ? "#0a1128" : "var(--text-teal)",
+                }}
+              >
+                {key === "bell"
+                  ? "Bell State"
+                  : key === "superposition"
+                  ? "Superposition"
+                  : key === "interference"
+                  ? "Interference"
+                  : key === "ghz"
+                  ? "GHZ-3"
+                  : "Bit-Flip"}
+              </button>
+            );
+          })}
 
           <button
             type="button"
@@ -352,6 +379,7 @@ export function CircuitStudio({ compact = false, initialPreset = "bell" }: Circu
         </span>
         {GATE_PALETTE.map((g) => {
           const active = selectedGate === g.type;
+          const paletteStyle = getGateStyle(g.type);
           return (
             <button
               key={g.type}
@@ -361,11 +389,12 @@ export function CircuitStudio({ compact = false, initialPreset = "bell" }: Circu
                 setPendingControl(null);
               }}
               aria-pressed={active}
-              className="rounded border px-2.5 py-1 font-code text-xs font-semibold transition-colors"
+              className="rounded border px-2.5 py-1 font-code text-xs font-semibold transition-all"
               style={{
-                borderColor: active ? "var(--accent-copper)" : "var(--border-strong)",
-                backgroundColor: active ? "var(--accent-copper)" : "var(--bg-elevated)",
-                color: active ? "var(--accent-copper-fg)" : "var(--text-teal)",
+                borderColor: active ? paletteStyle.border : "var(--border-strong)",
+                backgroundColor: active ? paletteStyle.bg : "var(--bg-elevated)",
+                color: active ? paletteStyle.fg : "var(--text-teal)",
+                boxShadow: active ? `0 0 12px -3px ${paletteStyle.bg}` : "none",
               }}
             >
               {g.label}
@@ -389,7 +418,33 @@ export function CircuitStudio({ compact = false, initialPreset = "bell" }: Circu
           {spec.gates.map((g) => `${g.type} on q${g.target} at step ${g.step}`).join(", ")}
         </p>
 
-        <div className="min-w-[460px] space-y-2">
+        <div className="relative min-w-[460px] space-y-2">
+          {/* Glowing vertical connectors for two-qubit gates */}
+          <div className="pointer-events-none absolute inset-y-0 left-12 right-0">
+            {spec.gates
+              .filter((g) => g.control !== undefined && g.step < maxSteps)
+              .map((g) => {
+                const topRow = Math.min(g.control!, g.target);
+                const bottomRow = Math.max(g.control!, g.target);
+                const topPx = topRow * 44 + 18;
+                const heightPx = (bottomRow - topRow) * 44;
+                return (
+                  <div
+                    key={`conn-${g.id}`}
+                    className="absolute w-0.5 -translate-x-1/2 rounded-full"
+                    style={{
+                      left: `${((g.step + 0.5) / maxSteps) * 100}%`,
+                      top: `${topPx}px`,
+                      height: `${heightPx}px`,
+                      backgroundColor: "var(--accent-helium)",
+                      boxShadow: "0 0 8px var(--accent-helium)",
+                      opacity: 0.75,
+                    }}
+                  />
+                );
+              })}
+          </div>
+
           {Array.from({ length: spec.qubits }, (_, q) => (
             <div key={q} className="relative flex items-center gap-2">
               <button
@@ -419,12 +474,18 @@ export function CircuitStudio({ compact = false, initialPreset = "bell" }: Circu
                   const controlHere = spec.gates.find((g) => g.step === step && g.control === q);
                   const isPending =
                     pendingControl?.qubit === q && pendingControl?.step === step;
+                  const isHovered =
+                    hoverCell?.qubit === q && hoverCell?.step === step && !gateHere && !controlHere && !isPending;
+                  const gateStyle = gateHere ? getGateStyle(gateHere.type) : null;
+                  const ghostStyle = getGateStyle(selectedGate);
 
                   return (
                     <button
                       key={step}
                       type="button"
                       onClick={() => handleCellClick(q, step)}
+                      onMouseEnter={() => setHoverCell({ qubit: q, step })}
+                      onMouseLeave={() => setHoverCell((prev) => (prev?.qubit === q && prev?.step === step ? null : prev))}
                       aria-label={
                         gateHere
                           ? `Remove ${gateHere.type} gate on q${q} step ${step}`
@@ -434,26 +495,24 @@ export function CircuitStudio({ compact = false, initialPreset = "bell" }: Circu
                       }
                       className="relative z-10 flex h-9 items-center justify-center rounded border border-transparent text-xs font-code transition-colors hover:border-dashed hover:border-current"
                     >
-                      {gateHere ? (
+                      {gateHere && gateStyle ? (
                         <span
-                          className="flex h-7 min-w-[28px] items-center justify-center rounded px-1.5 font-semibold"
+                          className="flex h-7 min-w-[28px] items-center justify-center rounded px-1.5 font-semibold shadow-sm"
                           style={{
-                            backgroundColor:
-                              gateHere.type === "MEASURE"
-                                ? "var(--accent-brass)"
-                                : "var(--accent-copper)",
-                            color:
-                              gateHere.type === "MEASURE"
-                                ? "#12302F"
-                                : "var(--accent-copper-fg)",
+                            backgroundColor: gateStyle.bg,
+                            color: gateStyle.fg,
                           }}
                         >
-                          {gateHere.type === "CNOT" ? "⊕" : gateHere.type === "MEASURE" ? "M" : gateHere.type}
+                          {formatGateLabel(gateHere.type)}
                         </span>
                       ) : controlHere ? (
                         <span
                           className="flex h-4 w-4 items-center justify-center rounded-full text-[10px]"
-                          style={{ backgroundColor: "var(--accent-helium)", color: "#fff" }}
+                          style={{
+                            backgroundColor: "var(--accent-helium)",
+                            color: "#0a1128",
+                            boxShadow: "0 0 8px var(--accent-helium)",
+                          }}
                         >
                           ●
                         </span>
@@ -464,8 +523,18 @@ export function CircuitStudio({ compact = false, initialPreset = "bell" }: Circu
                         >
                           ●
                         </span>
+                      ) : isHovered ? (
+                        <span
+                          className="pointer-events-none flex h-7 min-w-[28px] items-center justify-center rounded px-1.5 font-semibold opacity-45"
+                          style={{
+                            backgroundColor: ghostStyle.bg,
+                            color: ghostStyle.fg,
+                          }}
+                        >
+                          {isTwoQubit && !pendingControl ? "●" : formatGateLabel(selectedGate)}
+                        </span>
                       ) : (
-                        <span className="opacity-0 hover:opacity-40">+</span>
+                        <span className="opacity-0">+</span>
                       )}
                     </button>
                   );
@@ -643,7 +712,8 @@ export function CircuitStudio({ compact = false, initialPreset = "bell" }: Circu
           </div>
 
           <pre
-            className="max-h-48 overflow-auto rounded p-3 font-code text-xs"
+            key={codeTab}
+            className="tab-panel-enter max-h-48 overflow-auto rounded p-3 font-code text-xs"
             style={{ backgroundColor: "var(--bg-frost)" }}
           >
             <code>{codeText}</code>

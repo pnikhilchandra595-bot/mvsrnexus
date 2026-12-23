@@ -106,9 +106,9 @@ export function QuantumCursorEffects() {
 
       const step = (Math.PI * 2) / web.spokes;
 
-      // Radial anchor spokes
-      clickCtx.lineWidth = 1.25;
-      clickCtx.strokeStyle = `rgba(34, 211, 238, ${alpha * 0.82})`;
+      // Radial anchor spokes (pure white)
+      clickCtx.lineWidth = 1.2;
+      clickCtx.strokeStyle = `rgba(255, 255, 255, ${alpha * 0.88})`;
       for (let i = 0; i < web.spokes; i++) {
         const angle = i * step;
         const ex = Math.cos(angle) * currentRadius;
@@ -120,16 +120,15 @@ export function QuantumCursorEffects() {
 
         // Outer tip anchor node
         clickCtx.beginPath();
-        clickCtx.arc(ex, ey, 1.8, 0, Math.PI * 2);
-        clickCtx.fillStyle = `rgba(250, 204, 21, ${alpha * 0.9})`;
+        clickCtx.arc(ex, ey, 1.4, 0, Math.PI * 2);
+        clickCtx.fillStyle = `rgba(255, 255, 255, ${alpha * 0.95})`;
         clickCtx.fill();
       }
 
-      // Concentric scalloped silk rings
-      const rings = [0.22, 0.42, 0.62, 0.82, 1.0];
+      // Concentric scalloped silk rings (pure white)
+      const rings = [0.24, 0.48, 0.74, 1.0];
       for (let rIdx = 0; rIdx < rings.length; rIdx++) {
         const ringRatio = rings[rIdx];
-        // Progressive ring reveal from center outward
         const ringProgress = Math.min(1, Math.max(0, (easeOut - ringRatio * 0.25) / 0.75));
         if (ringProgress <= 0) continue;
 
@@ -151,18 +150,15 @@ export function QuantumCursorEffects() {
           clickCtx.quadraticCurveTo(cx, cy, x1, y1);
         }
         clickCtx.closePath();
-        clickCtx.lineWidth = rIdx % 2 === 0 ? 1.15 : 0.95;
-        clickCtx.strokeStyle =
-          rIdx % 2 === 0
-            ? `rgba(192, 132, 252, ${alpha * 0.78 * ringProgress})`
-            : `rgba(34, 211, 238, ${alpha * 0.68 * ringProgress})`;
+        clickCtx.lineWidth = rIdx % 2 === 0 ? 1.05 : 0.9;
+        clickCtx.strokeStyle = `rgba(255, 255, 255, ${alpha * (0.82 - rIdx * 0.08) * ringProgress})`;
         clickCtx.stroke();
       }
 
-      // Glowing center knot
+      // Glowing white center knot
       clickCtx.beginPath();
-      clickCtx.arc(0, 0, 2.8, 0, Math.PI * 2);
-      clickCtx.fillStyle = `rgba(250, 204, 21, ${alpha})`;
+      clickCtx.arc(0, 0, 2.2, 0, Math.PI * 2);
+      clickCtx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
       clickCtx.fill();
 
       clickCtx.restore();
@@ -287,10 +283,10 @@ export function QuantumCursorEffects() {
         x: e.clientX,
         y: e.clientY,
         rotation: Math.random() * Math.PI * 0.5,
-        spokes: 10,
-        maxRadius: 105 + Math.random() * 25,
+        spokes: 9,
+        maxRadius: 38 + Math.random() * 10,
         age: 0,
-        duration: 780,
+        duration: 680,
       });
 
       const dx = e.clientX - lastX;
@@ -367,19 +363,20 @@ export function QuantumCursorEffects() {
               style={{ borderColor: "var(--accent-copper)" }}
             />
             <svg
-              width="22"
-              height="22"
+              width="24"
+              height="24"
               viewBox="0 0 24 24"
               fill="none"
               className="quantum-arrow-marker"
               style={{
                 transform: `translate(-50%, -50%) rotate(${burst.angle}deg)`,
+                filter: "drop-shadow(0 0 6px rgba(255, 255, 255, 0.85))",
               }}
             >
               <path
-                d="M5 12h13M13 6l6 6-6 6"
-                stroke="var(--accent-brass)"
-                strokeWidth="2.4"
+                d="M4 12h14M13 6l6 6-6 6"
+                stroke="#ffffff"
+                strokeWidth="2.5"
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
