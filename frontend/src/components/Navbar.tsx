@@ -208,15 +208,14 @@ export function Navbar({ minimal = false }: { minimal?: boolean }) {
         <div className="flex items-center gap-8">
           <Link
             href={minimal ? "/login" : "/"}
-            className="flex items-center gap-3 font-notebook text-xl font-semibold tracking-tight no-underline whitespace-nowrap sm:text-2xl"
+            className="comic-heading flex items-center gap-3 text-2xl tracking-tight no-underline whitespace-nowrap sm:text-3xl"
             style={{ color: "var(--text-teal)" }}
           >
             <span
-              className="inline-flex h-9 w-9 items-center justify-center rounded-md border font-code text-sm font-bold shadow-sm"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-md border-2 border-black font-code text-sm font-bold not-italic shadow-[3px_3px_0_#7c3aed]"
               style={{
-                borderColor: "var(--accent-helium)",
-                color: "var(--accent-helium)",
-                backgroundColor: "var(--bg-surface)",
+                color: "#0a1128",
+                backgroundColor: "#facc15",
               }}
             >
               |ψ⟩
@@ -300,13 +299,13 @@ export function Navbar({ minimal = false }: { minimal?: boolean }) {
 
               <Link
                 href="/lab"
-                className="nexus-btn ml-2 rounded-md px-4 py-2 text-sm font-semibold no-underline transition-opacity hover:opacity-90"
+                className="comic-btn ml-2 rounded-md px-4 py-2 text-sm no-underline"
                 style={{
-                  backgroundColor: "var(--accent-copper)",
-                  color: "var(--accent-copper-fg)",
+                  backgroundColor: "#facc15",
+                  color: "#0a0a0c",
                 }}
               >
-                Open Studio
+                Open Studio →
               </Link>
             </nav>
           )}

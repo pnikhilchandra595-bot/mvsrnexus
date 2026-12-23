@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Atkinson_Hyperlegible, Fira_Code, Literata } from "next/font/google";
+import { Atkinson_Hyperlegible, Barlow_Condensed, Fira_Code, Literata } from "next/font/google";
 import "./globals.css";
 import { AuthGate } from "@/components/AuthGate";
 
@@ -22,6 +22,14 @@ const firaCode = Fira_Code({
   display: "swap",
 });
 
+const barlowCondensed = Barlow_Condensed({
+  weight: ["700", "800"],
+  style: ["normal", "italic"],
+  subsets: ["latin"],
+  variable: "--font-display",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
   title: "MVSR Quantum Nexus | Department of IT, MVSR Engineering College",
   description:
@@ -36,7 +44,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${literata.variable} ${atkinson.variable} ${firaCode.variable}`}
+      className={`${literata.variable} ${atkinson.variable} ${firaCode.variable} ${barlowCondensed.variable}`}
       suppressHydrationWarning
     >
       <body className="flex min-h-screen flex-col">
