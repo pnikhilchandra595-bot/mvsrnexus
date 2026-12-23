@@ -224,7 +224,30 @@ export function Navbar({ minimal = false }: { minimal?: boolean }) {
             <span className="truncate">MVSR Quantum Nexus</span>
           </Link>
 
-          {!minimal && (
+          {minimal ? (
+            <nav aria-label="Pre-login navigation" className="hidden items-center gap-2 md:flex">
+              {[
+                { href: "/login", label: "Overview" },
+                { href: "/advisory", label: "Advisory" },
+                { href: "/organising-committee", label: "Organising Committee" },
+              ].map((item) => {
+                const active = pathname === item.href;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className="rounded-full px-3.5 py-1.5 text-xs font-semibold no-underline transition-colors sm:text-sm"
+                    style={{
+                      backgroundColor: active ? "var(--accent-copper)" : "var(--bg-surface)",
+                      color: active ? "var(--accent-copper-fg)" : "var(--text-teal)",
+                    }}
+                  >
+                    {item.label}
+                  </Link>
+                );
+              })}
+            </nav>
+          ) : (
             <nav aria-label="Main navigation" className="hidden items-center gap-1 lg:flex">
               {NAV_GROUPS.map((group) => {
                 const isGroupActive = group.items.some((i) => i.href === pathname);
@@ -313,7 +336,30 @@ export function Navbar({ minimal = false }: { minimal?: boolean }) {
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
-          {!minimal && (
+          {minimal ? (
+            <nav aria-label="Pre-login navigation" className="hidden items-center gap-2 md:flex">
+              {[
+                { href: "/login", label: "Overview" },
+                { href: "/advisory", label: "Advisory" },
+                { href: "/organising-committee", label: "Organising Committee" },
+              ].map((item) => {
+                const active = pathname === item.href;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className="rounded-full px-3.5 py-1.5 text-xs font-semibold no-underline transition-colors sm:text-sm"
+                    style={{
+                      backgroundColor: active ? "var(--accent-copper)" : "var(--bg-surface)",
+                      color: active ? "var(--accent-copper-fg)" : "var(--text-teal)",
+                    }}
+                  >
+                    {item.label}
+                  </Link>
+                );
+              })}
+            </nav>
+          ) : (
             <button
               type="button"
               onClick={openSearch}
@@ -400,7 +446,30 @@ export function Navbar({ minimal = false }: { minimal?: boolean }) {
             </>
           )}
 
-          {!minimal && (
+          {minimal ? (
+            <nav aria-label="Pre-login navigation" className="hidden items-center gap-2 md:flex">
+              {[
+                { href: "/login", label: "Overview" },
+                { href: "/advisory", label: "Advisory" },
+                { href: "/organising-committee", label: "Organising Committee" },
+              ].map((item) => {
+                const active = pathname === item.href;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className="rounded-full px-3.5 py-1.5 text-xs font-semibold no-underline transition-colors sm:text-sm"
+                    style={{
+                      backgroundColor: active ? "var(--accent-copper)" : "var(--bg-surface)",
+                      color: active ? "var(--accent-copper-fg)" : "var(--text-teal)",
+                    }}
+                  >
+                    {item.label}
+                  </Link>
+                );
+              })}
+            </nav>
+          ) : (
             <button
               type="button"
               onClick={() => setMobileOpen((v) => !v)}
@@ -417,6 +486,40 @@ export function Navbar({ minimal = false }: { minimal?: boolean }) {
           )}
         </div>
       </div>
+
+      {/* Minimal pre-login mobile ribbon for Overview, Advisory, Organising Committee */}
+      {minimal && (
+        <div
+          className="border-t md:hidden"
+          style={{
+            borderColor: "var(--border-subtle)",
+            backgroundColor: "var(--bg-surface)",
+          }}
+        >
+          <div className="flex w-full items-center justify-between gap-2 overflow-x-auto px-3 py-2">
+            {[
+              { href: "/login", label: "Overview" },
+              { href: "/advisory", label: "Advisory" },
+              { href: "/organising-committee", label: "Organising Committee" },
+            ].map((item) => {
+              const active = pathname === item.href;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className="shrink-0 flex-1 rounded-full px-3 py-1.5 text-center text-xs font-semibold no-underline"
+                  style={{
+                    backgroundColor: active ? "var(--accent-copper)" : "transparent",
+                    color: active ? "var(--accent-copper-fg)" : "var(--text-muted)",
+                  }}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* Full-Width Secondary Quick-Access Route Ribbon */}
       {!minimal && (

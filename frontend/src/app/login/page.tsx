@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
@@ -179,6 +180,23 @@ export default function LoginPage() {
                 </p>
               </div>
             ))}
+          </div>
+
+          <div className="flex flex-wrap gap-3 border-t px-5 py-4" style={{ borderColor: "var(--border-subtle)" }}>
+            <Link
+              href="/advisory"
+              className="comic-btn rounded px-4 py-2 text-xs no-underline"
+              style={{ backgroundColor: "#22d3ee", color: "#09090b" }}
+            >
+              Advisory Body →
+            </Link>
+            <Link
+              href="/organising-committee"
+              className="comic-btn rounded px-4 py-2 text-xs no-underline"
+              style={{ backgroundColor: "#facc15", color: "#09090b" }}
+            >
+              Organising Committee →
+            </Link>
           </div>
         </section>
 

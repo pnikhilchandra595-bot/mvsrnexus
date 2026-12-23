@@ -15,7 +15,8 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   const [checked, setChecked] = useState(false);
   const [authenticated, setAuthenticated] = useState(false);
 
-  const isLoginPage = pathname === "/login";
+  const isPublicPreLogin =
+    pathname === "/login" || pathname === "/advisory" || pathname === "/organising-committee";
 
   useEffect(() => {
     const checkAuth = () => {
@@ -24,7 +25,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
       setAuthenticated(hasAuth);
       setChecked(true);
 
-      if (!hasAuth && !isLoginPage) {
+      if (!hasAuth && !isPublicPreLogin) {
         router.replace("/login");
       }
     };
@@ -36,7 +37,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
       window.removeEventListener("nexus:auth-changed", checkAuth);
       window.removeEventListener("storage", checkAuth);
     };
-  }, [isLoginPage, router, pathname]);
+  }, [isPublicPreLogin, router, pathname]);
 
   if (!checked) {
     return (
@@ -46,7 +47,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
     );
   }
 
-  if (!authenticated && !isLoginPage) {
+  if (!authenticated && !isPublicPreLogin) {
     return (
       <div className="flex min-h-screen items-center justify-center text-sm" style={{ color: "var(--text-muted)" }}>
         Redirecting to sign in...
@@ -54,13 +55,15 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
     );
   }
 
-  if (isLoginPage && !authenticated) {
+  if (isPublicPreLogin && !authenticated) {
     return (
       <>
         <QuantumCursorEffects />
         <Navbar minimal />
-        <main id="main-content" className="flex-1 w-full">
-          {children}
+        <main id="main-content" className="relative z-10 flex-1 w-full">
+          <div key={pathname} className="page-fade-enter">
+            {children}
+          </div>
         </main>
       </>
     );
