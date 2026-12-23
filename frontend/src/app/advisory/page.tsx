@@ -143,77 +143,6 @@ const ADVISORY_STRUCTURE: AdvisoryGroup[] = [
       },
     ],
   },
-  {
-    id: "organising",
-    title: "Organising Committee",
-    kicker: "MVSR INSTITUTIONAL & DEPARTMENT TEAM",
-    accent: "#a855f7",
-    subgroups: [
-      {
-        name: "Patron & Institutional Leadership",
-        members: [
-          {
-            name: "Management & Principal",
-            initials: "MP",
-            designation: "Chief Patrons",
-            organization: "MVSR Engineering College (Autonomous)",
-            subgroup: "Patron & Leadership",
-            status: "Pending Management Approval",
-          },
-          {
-            name: "Head of Department (IT)",
-            initials: "HD",
-            designation: "Conference & Forum Chair",
-            organization: "Department of IT, MVSR",
-            subgroup: "Patron & Leadership",
-            status: "Pending Formal Sign-Off",
-          },
-        ],
-      },
-      {
-        name: "Conveners & Program Chairs",
-        members: [
-          {
-            name: "IT Faculty Coordinators",
-            initials: "FC",
-            designation: "Conveners · QUANTUM 360 & Conference",
-            organization: "Department of IT, MVSR",
-            subgroup: "Conveners & Program Chairs",
-            status: "Proposed",
-          },
-          {
-            name: "Technical Program Committee",
-            initials: "TP",
-            designation: "Paper Review & Track Chairs",
-            organization: "Department of IT & Allied Depts, MVSR",
-            subgroup: "Technical Program Committee",
-            status: "To be nominated",
-          },
-        ],
-      },
-      {
-        name: "Publication, Web & Student Logistics",
-        members: [
-          {
-            name: "Web & Virtual Lab Team",
-            initials: "WL",
-            designation: "Portal, Simulator & Registration Systems",
-            organization: "MVSR Quantum Nexus Team",
-            subgroup: "Publication, Web & Logistics",
-            status: "Proposed",
-          },
-          {
-            name: "Student Chapter Leads",
-            initials: "SC",
-            designation: "Hospitality, Publicity & Hackathon Ops",
-            organization: "MVSR IT Student Chapter (Proposed)",
-            subgroup: "Publication, Web & Logistics",
-            status: "To be nominated",
-          },
-        ],
-      },
-    ],
-  },
 ];
 
 export default function AdvisoryPage() {
@@ -233,12 +162,12 @@ export default function AdvisoryPage() {
           Governance, Conference &amp; Ethics
         </p>
         <h1 className="mt-1 text-4xl text-white sm:text-5xl">
-          Advisory Body &amp; <span style={{ color: "#facc15" }}>Organising Committee</span>
+          Advisory <span style={{ color: "#facc15" }}>Body</span>
         </h1>
         <p className="mt-2 max-w-3xl text-sm text-slate-200">
-          Structured across International, National (Senior), Industry Advisory Boards, and the MVSR
-          Organising Committee. Individual portraits, names, and external affiliations are published
-          only after written consent and management approval.
+          Structured across International, National (Senior), and Industry Advisory Boards.
+          Individual portraits, names, and external affiliations are published only after written
+          consent and management approval.
         </p>
 
         <div className="mt-5 flex flex-wrap gap-2">
@@ -247,7 +176,6 @@ export default function AdvisoryPage() {
             { id: "international", label: "International" },
             { id: "national", label: "National (Senior)" },
             { id: "industry", label: "Industry" },
-            { id: "organising", label: "Organising Committee" },
           ].map((tab) => (
             <button
               key={tab.id}
