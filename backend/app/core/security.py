@@ -9,7 +9,16 @@ from fastapi import HTTPException, Request, status
 from app.core.config import settings
 
 
+try:
+    from argon2 import PasswordHasher as _Argon2Hasher
+    _ARGON2 = _Argon2Hasher()
+except Exception:
+    _ARGON2 = None
+
+
 def hash_password(password: str) -> str:
+    if _ARGON2 is not None:
+        return f"argon2${_ARGON2.hash(password)}"
     salt = secrets.token_hex(16)
     dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt.encode("utf-8"), 100_000)
     return f"{salt}${base64.b64encode(dk).decode('ascii')}"
@@ -17,6 +26,8 @@ def hash_password(password: str) -> str:
 
 def verify_password(password: str, stored_hash: str) -> bool:
     try:
+        if stored_hash.startswith("argon2$") and _ARGON2 is not None:
+            return _ARGON2.verify(stored_hash[len("argon2$"):], password)
         salt, expected_b64 = stored_hash.split("$", 1)
         dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt.encode("utf-8"), 100_000)
         actual_b64 = base64.b64encode(dk).decode("ascii")

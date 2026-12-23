@@ -39,6 +39,11 @@ const ROLES_MATRIX = [
     label: "External researcher",
     actions: "Approved projects only",
   },
+  {
+    value: "judge",
+    label: "Hackathon Judge",
+    actions: "Score hackathon team submissions",
+  },
 ];
 
 export default function LoginPage() {
@@ -91,30 +96,110 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="w-full space-y-8 px-4 py-10 sm:px-8 lg:px-10">
-      <div>
-        <p
-          className="font-code text-xs font-semibold uppercase tracking-wider"
-          style={{ color: "var(--accent-helium)" }}
-        >
-          Portal Access
-        </p>
-        <h1 className="mt-1 text-3xl font-semibold">Sign In to MVSR Quantum Nexus</h1>
-        <p className="mt-1 text-sm" style={{ color: "var(--text-muted)" }}>
-          Public visitors can browse lessons, run simulations, and register for the FDP without
-          signing in. Sign in to access role-based workflows.
-        </p>
-      </div>
-
-      <div className="grid gap-8 lg:grid-cols-12">
-        {/* Login / Register Card */}
+    <div className="w-full space-y-8 px-4 py-8 sm:px-8 lg:px-10">
+      <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
+        {/* Left: Website Overview, Details & Quantum Cryostat Image */}
         <section
-          className="rounded-lg border p-6 lg:col-span-5"
+          className="nexus-card overflow-hidden rounded-xl border lg:col-span-7"
           style={{
             borderColor: "var(--border-subtle)",
             backgroundColor: "var(--bg-surface)",
           }}
         >
+          <div className="relative h-64 w-full overflow-hidden sm:h-80">
+            <img
+              src="/images/quantum-cryostat-hero.jpg"
+              alt="Quantum dilution refrigerator cryostat with glowing quantum interference waves"
+              className="h-full w-full object-cover"
+            />
+            <div
+              className="absolute inset-0 flex flex-col justify-end p-5 sm:p-6"
+              style={{
+                background:
+                  "linear-gradient(180deg, rgba(10,17,40,0.12) 0%, rgba(10,17,40,0.88) 100%)",
+              }}
+            >
+              <span
+                className="inline-block w-fit rounded-full border px-3 py-0.5 font-code text-[11px] font-semibold uppercase tracking-wider"
+                style={{
+                  borderColor: "rgba(34, 211, 238, 0.45)",
+                  backgroundColor: "rgba(10, 17, 40, 0.72)",
+                  color: "#22d3ee",
+                }}
+              >
+                Department of IT · MVSR Engineering College (Autonomous)
+              </span>
+              <h1 className="mt-2 text-2xl font-semibold text-white sm:text-4xl">
+                MVSR Quantum Nexus
+              </h1>
+              <p className="mt-1 max-w-2xl text-xs text-slate-200 sm:text-sm">
+                A unified quantum computing lab, curriculum portal, and research hub in Hyderabad—prepared
+                as an institutional prototype in support of the QUANTUM 360 FDP initiative.
+              </p>
+            </div>
+          </div>
+
+          <div className="grid gap-3 p-5 sm:grid-cols-2">
+            {[
+              {
+                kicker: "01 · Virtual Lab",
+                title: "10-Qubit Circuit Studio & 3D Bloch Sphere",
+                desc: "Build circuits interactively, inspect phase wheels, toggle NISQ noise, and export Qiskit / OpenQASM 2.0.",
+              },
+              {
+                kicker: "02 · Execution & Labs",
+                title: "In-Browser Python Runner & 4 Labs",
+                desc: "Run NumPy quantum scripts safely in a Pyodide Web Worker and complete EXP-01 to EXP-04.",
+              },
+              {
+                kicker: "03 · Programmes & Certs",
+                title: "QUANTUM 360 FDP, Workshops & Hackathons",
+                desc: "Seat-limited workshops, hackathon leaderboards, and public certificate code verification.",
+              },
+              {
+                kicker: "04 · Academics & AI",
+                title: "6-Stage Curriculum & AI Margin Assistant",
+                desc: "9 proposed courses, 4 research verticals, digital library, and citation-grounded Q&A.",
+              },
+            ].map((item) => (
+              <div
+                key={item.kicker}
+                className="rounded-lg border p-3.5"
+                style={{
+                  borderColor: "var(--border-subtle)",
+                  backgroundColor: "var(--bg-elevated)",
+                }}
+              >
+                <div className="font-code text-[11px] font-semibold" style={{ color: "var(--accent-helium)" }}>
+                  {item.kicker}
+                </div>
+                <h2 className="mt-0.5 text-sm font-semibold">{item.title}</h2>
+                <p className="mt-1 text-xs leading-relaxed" style={{ color: "var(--text-muted)" }}>
+                  {item.desc}
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* Right: Login / Register Card */}
+        <section
+          className="nexus-card rounded-xl border p-6 lg:col-span-5"
+          style={{
+            borderColor: "var(--border-subtle)",
+            backgroundColor: "var(--bg-surface)",
+          }}
+        >
+          <p
+            className="font-code text-xs font-semibold uppercase tracking-wider"
+            style={{ color: "var(--accent-helium)" }}
+          >
+            Portal Access
+          </p>
+          <h2 className="mt-1 text-2xl font-semibold">Sign In or Create Account</h2>
+          <p className="mt-1 mb-4 text-xs" style={{ color: "var(--text-muted)" }}>
+            Sign in with your institutional credentials to enter the full workspace.
+          </p>
           <div className="mb-5 flex gap-2 border-b pb-3" style={{ borderColor: "var(--border-subtle)" }}>
             <button
               type="button"
@@ -257,7 +342,7 @@ export default function LoginPage() {
 
         {/* Role & Main Actions Table */}
         <section
-          className="rounded-lg border p-6 lg:col-span-7"
+          className="rounded-xl border p-6 lg:col-span-12"
           style={{
             borderColor: "var(--border-subtle)",
             backgroundColor: "var(--bg-surface)",

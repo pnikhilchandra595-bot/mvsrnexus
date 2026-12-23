@@ -187,3 +187,141 @@ def test_save_and_list_circuit():
     assert res.status_code == 201
     listed = client.get("/api/v1/circuits").json()
     assert any(c["title"] == "Bell Pair" for c in listed)
+
+
+def test_workshops_certificates_hackathons_posts_and_dpdp():
+    client.cookies.clear()
+    # Register student, faculty, and judge
+    stu = client.post(
+        "/api/v1/auth/register",
+        json={
+            "email": "chapter@mvsrec.edu.in",
+            "full_name": "Chapter Student",
+            "password": "StrongPassword123",
+            "role": "student",
+        },
+    ).json()
+    stu_token = stu["token"]
+
+    fac = client.post(
+        "/api/v1/auth/register",
+        json={
+            "email": "faculty2@mvsrec.edu.in",
+            "full_name": "Faculty Coord",
+            "password": "StrongPassword123",
+            "role": "faculty",
+        },
+    ).json()
+    fac_token = fac["token"]
+
+    judge = client.post(
+        "/api/v1/auth/register",
+        json={
+            "email": "judge1@mvsrec.edu.in",
+            "full_name": "Hackathon Judge",
+            "password": "StrongPassword123",
+            "role": "judge",
+        },
+    ).json()
+    judge_token = judge["token"]
+
+    # Workshop signup + faculty attendance -> auto-issues certificate
+    w_res = client.post(
+        "/api/v1/workshops/qiskit-circuits-101/signup",
+        json={"user_name": "Chapter Student", "user_email": "chapter@mvsrec.edu.in"},
+    )
+    assert w_res.status_code == 201
+    assert w_res.json()["status"] == "Registered"
+
+    att = client.post(
+        "/api/v1/workshops/qiskit-circuits-101/attendance",
+        headers={"Authorization": f"Bearer {fac_token}"},
+        json={"user_email": "chapter@mvsrec.edu.in"},
+    )
+    assert att.status_code == 200
+    cert_code = att.json()["certificate_code"]
+
+    # Public certificate verification
+    verify = client.get(f"/api/v1/certificates/{cert_code}")
+    assert verify.status_code == 200
+    assert verify.json()["valid"] is True
+
+    # Hackathon team -> submit -> judge score
+    team = client.post(
+        "/api/v1/hackathons/teams",
+        headers={"Authorization": f"Bearer {stu_token}"},
+        json={
+            "team_name": "Qubit Blazers",
+            "problem_statement": "QAOA Route Optimization",
+            "members": ["Chapter Student"],
+        },
+    )
+    assert team.status_code == 201
+    tid = team.json()["id"]
+
+    sub = client.post(
+        f"/api/v1/hackathons/teams/{tid}/submit",
+        headers={"Authorization": f"Bearer {stu_token}"},
+        json={"submission_url": "https://github.com/mvsr/qubit-blazers"},
+    )
+    assert sub.status_code == 200
+
+    sc = client.post(
+        f"/api/v1/hackathons/teams/{tid}/score",
+        headers={"Authorization": f"Bearer {judge_token}"},
+        json={"score": 92},
+    )
+    assert sc.status_code == 200
+    assert sc.json()["score"] == 92
+
+    # Central posting system: student submits Pending Approval -> faculty approves
+    sp = client.post(
+        "/api/v1/posts",
+        headers={"Authorization": f"Bearer {stu_token}"},
+        json={
+            "post_type": "news",
+            "title": "Qiskit Study Jam",
+            "description": "Weekly student peer session in IT Lab.",
+        },
+    )
+    assert sp.status_code == 201
+    assert sp.json()["status"] == "Pending Approval"
+    pid = sp.json()["id"]
+
+    pub = client.patch(
+        f"/api/v1/posts/{pid}/status",
+        headers={"Authorization": f"Bearer {fac_token}"},
+        json={"status": "Published"},
+    )
+    assert pub.status_code == 200
+    assert pub.json()["status"] == "Published"
+
+    # Chapter application & admin reports
+    ch = client.post(
+        "/api/v1/chapter/applications",
+        json={
+            "applicant_name": "Chapter Student",
+            "applicant_email": "chapter@mvsrec.edu.in",
+            "roll_number": "2451-22-737-001",
+            "role_applied": "Class Ambassador",
+            "statement": "Excited to organize peer quantum labs.",
+        },
+    )
+    assert ch.status_code == 201
+
+    rep = client.get(
+        "/api/v1/admin/reports",
+        headers={"Authorization": f"Bearer {fac_token}"},
+    )
+    assert rep.status_code == 200
+    assert rep.json()["certificates_issued"] >= 1
+    assert rep.json()["hackathon_teams"] >= 1
+
+    # DPDP right to deletion
+    client.cookies.clear()
+    deleted = client.delete(
+        "/api/v1/auth/me",
+        headers={"Authorization": f"Bearer {stu_token}"},
+    )
+    assert deleted.status_code == 200
+    assert deleted.json()["status"] == "deleted"

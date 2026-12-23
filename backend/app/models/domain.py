@@ -10,6 +10,7 @@ class RoleName(str, Enum):
     STUDENT = "student"
     FACULTY = "faculty"
     COORDINATOR = "coordinator"
+    JUDGE = "judge"
     HOD = "hod"
     PRINCIPAL = "principal"
     ADMIN = "admin"
@@ -125,3 +126,70 @@ class DocumentChunk(Base):
     title: Mapped[str] = mapped_column(String(255))
     chunk_text: Mapped[str] = mapped_column(Text)
     url: Mapped[str] = mapped_column(String(255), default="/learn")
+
+
+class WorkshopSignup(Base):
+    __tablename__ = "workshop_signups"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    workshop_slug: Mapped[str] = mapped_column(String(120), index=True)
+    workshop_title: Mapped[str] = mapped_column(String(255))
+    user_email: Mapped[str] = mapped_column(String(255), index=True)
+    user_name: Mapped[str] = mapped_column(String(255))
+    status: Mapped[str] = mapped_column(String(32), default="Registered")
+    attended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class HackathonTeam(Base):
+    __tablename__ = "hackathon_teams"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    team_name: Mapped[str] = mapped_column(String(120), unique=True, index=True)
+    problem_statement: Mapped[str] = mapped_column(String(255))
+    members: Mapped[list] = mapped_column(JSON, default=list)
+    submission_url: Mapped[str] = mapped_column(String(500), default="")
+    submission_notes: Mapped[str] = mapped_column(Text, default="")
+    score: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    judge_email: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class Certificate(Base):
+    __tablename__ = "certificates"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    code: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    recipient_name: Mapped[str] = mapped_column(String(255))
+    recipient_email: Mapped[str] = mapped_column(String(255), index=True)
+    programme_title: Mapped[str] = mapped_column(String(255))
+    issued_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class ChapterApplication(Base):
+    __tablename__ = "chapter_applications"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    applicant_name: Mapped[str] = mapped_column(String(255))
+    applicant_email: Mapped[str] = mapped_column(String(255), index=True)
+    roll_number: Mapped[str] = mapped_column(String(64))
+    role_applied: Mapped[str] = mapped_column(String(120))
+    statement: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(32), default="Submitted")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class CentralPost(Base):
+    __tablename__ = "central_posts"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    post_type: Mapped[str] = mapped_column(String(64), index=True)
+    title: Mapped[str] = mapped_column(String(255))
+    description: Mapped[str] = mapped_column(Text)
+    event_date: Mapped[str] = mapped_column(String(64), default="")
+    attachment_url: Mapped[str] = mapped_column(String(500), default="")
+    registration_enabled: Mapped[bool] = mapped_column(Integer, default=0)
+    author_email: Mapped[str] = mapped_column(String(255), default="")
+    status: Mapped[str] = mapped_column(String(32), default="Pending Approval")
+    approved_by: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

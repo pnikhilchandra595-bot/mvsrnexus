@@ -23,7 +23,9 @@ const NAV_GROUPS = [
       { href: "/", label: "Home", desc: "Lab notebook overview & live circuit" },
       { href: "/foundations", label: "Foundations", desc: "Explainers & classical vs quantum" },
       { href: "/advisory", label: "Advisory Body", desc: "Governance & committee tiers" },
+      { href: "/committees", label: "9 Committees", desc: "Operational committee structure" },
       { href: "/about", label: "About", desc: "Vision, mission & editorial flow" },
+      { href: "/privacy", label: "Privacy (DPDP)", desc: "Data notice & account deletion" },
     ],
   },
   {
@@ -33,6 +35,7 @@ const NAV_GROUPS = [
       { href: "/learn", label: "Learning Map", desc: "6-stage path & Margin Assistant" },
       { href: "/courses", label: "Courses & Certs", desc: "9 proposed courses" },
       { href: "/library", label: "Digital Library", desc: "Textbooks & curated reading" },
+      { href: "/verify", label: "Verify Certificate", desc: "Public certificate code lookup" },
     ],
   },
   {
@@ -41,17 +44,22 @@ const NAV_GROUPS = [
       { href: "/research", label: "Research Verticals", desc: "Algorithms, QML, Crypto, Hardware" },
       { href: "/publications", label: "Papers & Collabs", desc: "Working papers & collaboration calls" },
       { href: "/events", label: "Events & FDP", desc: "5-day FDP registration & schedule" },
+      { href: "/workshops", label: "Workshops", desc: "Seat limits, attendance & certificates" },
+      { href: "/hackathons", label: "Hackathons", desc: "Teams, submissions & leaderboard" },
       { href: "/ecosystem", label: "Quantum Ecosystem", desc: "Indian NQM & global centres" },
     ],
   },
   {
     label: "Campus",
     items: [
+      { href: "/student-chapter", label: "Student Chapter", desc: "Roles & ambassador applications" },
+      { href: "/industry", label: "Industry Connect", desc: "MoUs, projects & expert talks" },
+      { href: "/news", label: "News & Digest", desc: "Approved announcements & updates" },
       { href: "/resources", label: "Resources", desc: "Searchable tools & links" },
       { href: "/internships", label: "Internships", desc: "Student research tracks" },
       { href: "/gallery", label: "Media Gallery", desc: "Lab & event archive" },
       { href: "/dashboard", label: "Member Portal", desc: "Role workspace & progress" },
-      { href: "/admin", label: "Admin Console", desc: "FDP registrations & approvals" },
+      { href: "/admin", label: "Admin Console", desc: "FDP registrations, posts & reports" },
     ],
   },
 ];
