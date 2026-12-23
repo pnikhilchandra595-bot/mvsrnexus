@@ -342,45 +342,20 @@ export function QuantumCursorEffects() {
             style={{
               left: cursor.x,
               top: cursor.y,
-              transform: `translate(-50%, -50%) scale(${pressing ? 0.82 : 1}) rotate(${pressing ? 22 : 0}deg)`,
+              transform: `translate(-50%, -50%) scale(${pressing ? 0.78 : 1})`,
             }}
           >
-            <svg
-              width="38"
-              height="38"
-              viewBox="0 0 40 40"
-              fill="none"
+            <div
+              className="h-6 w-6 rounded-full border opacity-55"
               style={{
-                filter: pressing
-                  ? "drop-shadow(0 0 8px var(--accent-copper))"
-                  : "drop-shadow(0 0 5px var(--accent-helium))",
+                borderColor: pressing ? "var(--accent-copper)" : "var(--accent-helium)",
+                boxShadow: pressing ? "0 0 12px var(--accent-copper)" : "0 0 6px var(--accent-helium)",
               }}
-            >
-              {/* 8 radial spider-web spokes */}
-              <path
-                d="M20 3V37M3 20H37M8 8L32 32M32 8L8 32"
-                stroke={pressing ? "var(--accent-copper)" : "var(--accent-helium)"}
-                strokeWidth="1.15"
-                strokeOpacity="0.85"
-                strokeLinecap="round"
-              />
-              {/* Outer scalloped silk ring */}
-              <path
-                d="M34 20 Q28 24 30 30 Q24 28 20 34 Q16 28 10 30 Q12 24 6 20 Q12 16 10 10 Q16 12 20 6 Q24 12 30 10 Q28 16 34 20 Z"
-                stroke={pressing ? "var(--accent-brass)" : "var(--accent-copper)"}
-                strokeWidth="1.1"
-                strokeOpacity="0.8"
-              />
-              {/* Inner scalloped silk ring */}
-              <path
-                d="M27 20 Q24 22 25 25 Q22 24 20 27 Q18 24 15 25 Q16 22 13 20 Q16 18 15 15 Q18 16 20 13 Q22 16 25 15 Q24 18 27 20 Z"
-                stroke="var(--accent-helium)"
-                strokeWidth="1"
-                strokeOpacity="0.85"
-              />
-              {/* Center node */}
-              <circle cx="20" cy="20" r="2.2" fill="var(--accent-brass)" />
-            </svg>
+            />
+            <div
+              className="absolute left-1/2 top-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full"
+              style={{ backgroundColor: "var(--accent-brass)" }}
+            />
           </div>
         )}
 
