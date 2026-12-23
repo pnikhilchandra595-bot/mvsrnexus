@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { CircuitStudio } from "@/components/CircuitStudio";
 import { CryostatNavigator } from "@/components/CryostatNavigator";
+import { HeroOrbitalHalo } from "@/components/HeroOrbitalHalo";
 import { LEARNING_STAGES, UPCOMING_EVENTS } from "@/lib/data/curriculum";
 
 const PLATFORM_METRICS = [
@@ -50,8 +51,9 @@ export default function HomePage() {
       </div>
 
       {/* Hero: Full-screen 12-column architectural workspace */}
-      <section className="grid gap-8 lg:grid-cols-12 lg:items-start">
-        <div className="space-y-5 lg:col-span-5">
+      <section className="relative grid gap-8 lg:grid-cols-12 lg:items-start">
+        <HeroOrbitalHalo />
+        <div className="relative z-10 space-y-5 lg:col-span-5">
           <div
             className="inline-flex items-center gap-2 rounded-full border px-3 py-1 font-code text-[11px] font-semibold uppercase tracking-wider"
             style={{

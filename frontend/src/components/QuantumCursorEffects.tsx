@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 interface ClickBurst {
@@ -33,7 +34,30 @@ interface ClickWeb {
   duration: number;
 }
 
+interface TrailPoint {
+  x: number;
+  y: number;
+  age: number;
+}
+
+interface DoubleBurst {
+  x: number;
+  y: number;
+  age: number;
+  duration: number;
+}
+
+interface Spark {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  age: number;
+  duration: number;
+}
+
 export function QuantumCursorEffects() {
+  const pathname = usePathname();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const clickCanvasRef = useRef<HTMLCanvasElement>(null);
   const [enabled, setEnabled] = useState(false);
@@ -52,6 +76,40 @@ export function QuantumCursorEffects() {
     }
   }, []);
 
+  // Scroll-Reveal Choreography across sections
+  useEffect(() => {
+    if (!enabled) return;
+    const sections = Array.from(document.querySelectorAll<HTMLElement>("main section"));
+    if (sections.length === 0) return;
+
+    const toObserve: HTMLElement[] = [];
+    for (const sec of sections) {
+      const rect = sec.getBoundingClientRect();
+      if (rect.top > window.innerHeight * 0.92) {
+        sec.classList.add("scroll-reveal-pending");
+        toObserve.push(sec);
+      }
+    }
+
+    if (toObserve.length === 0) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            entry.target.classList.remove("scroll-reveal-pending");
+            entry.target.classList.add("scroll-reveal-visible");
+            observer.unobserve(entry.target);
+          }
+        }
+      },
+      { threshold: 0.08, rootMargin: "0px 0px -30px 0px" }
+    );
+
+    for (const el of toObserve) observer.observe(el);
+    return () => observer.disconnect();
+  }, [enabled, pathname]);
+
   useEffect(() => {
     if (!enabled) return;
     const canvas = canvasRef.current;
@@ -67,6 +125,9 @@ export function QuantumCursorEffects() {
     const nodes: WebNode[] = [];
     const shockwaves: Shockwave[] = [];
     const clickWebs: ClickWeb[] = [];
+    const trailPoints: TrailPoint[] = [];
+    const doubleBursts: DoubleBurst[] = [];
+    const sparks: Spark[] = [];
     const pointer = { x: -9999, y: -9999 };
     let lastX = 0;
     let lastY = 0;
@@ -244,6 +305,29 @@ export function QuantumCursorEffects() {
         if (sw.alpha < 0.03) shockwaves.splice(s, 1);
       }
 
+      // Silky mouse-sweep trail (fades within 250ms)
+      for (let tIdx = trailPoints.length - 1; tIdx >= 0; tIdx--) {
+        trailPoints[tIdx].age += dt;
+        if (trailPoints[tIdx].age > 250) {
+          trailPoints.splice(tIdx, 1);
+        }
+      }
+      if (trailPoints.length > 1) {
+        for (let i = 1; i < trailPoints.length; i++) {
+          const p0 = trailPoints[i - 1];
+          const p1 = trailPoints[i];
+          const life = 1 - p1.age / 250;
+          if (life <= 0) continue;
+          clickCtx.beginPath();
+          clickCtx.moveTo(p0.x, p0.y);
+          clickCtx.lineTo(p1.x, p1.y);
+          clickCtx.strokeStyle = `rgba(255, 255, 255, ${life * 0.52})`;
+          clickCtx.lineWidth = Math.max(0.6, life * 2.1);
+          clickCtx.lineCap = "round";
+          clickCtx.stroke();
+        }
+      }
+
       // Draw click-woven radial spider webs on top layer
       for (let w = clickWebs.length - 1; w >= 0; w--) {
         const web = clickWebs[w];
@@ -252,6 +336,64 @@ export function QuantumCursorEffects() {
         if (web.age >= web.duration) {
           clickWebs.splice(w, 1);
         }
+      }
+
+      // Double-click quantum interference burst (counter-rotating rings + |0> / |1>)
+      for (let d = doubleBursts.length - 1; d >= 0; d--) {
+        const db = doubleBursts[d];
+        db.age += dt;
+        const p = Math.min(1, db.age / db.duration);
+        const alpha = 1 - p;
+        const r1 = 14 + p * 52;
+        const r2 = 10 + p * 38;
+
+        clickCtx.save();
+        clickCtx.translate(db.x, db.y);
+
+        clickCtx.save();
+        clickCtx.rotate(p * Math.PI * 1.4);
+        clickCtx.setLineDash([6, 5]);
+        clickCtx.beginPath();
+        clickCtx.arc(0, 0, r1, 0, Math.PI * 2);
+        clickCtx.strokeStyle = `rgba(34, 211, 238, ${alpha * 0.9})`;
+        clickCtx.lineWidth = 1.5;
+        clickCtx.stroke();
+        clickCtx.restore();
+
+        clickCtx.save();
+        clickCtx.rotate(-p * Math.PI * 1.8);
+        clickCtx.setLineDash([4, 4]);
+        clickCtx.beginPath();
+        clickCtx.arc(0, 0, r2, 0, Math.PI * 2);
+        clickCtx.strokeStyle = `rgba(255, 255, 255, ${alpha * 0.85})`;
+        clickCtx.lineWidth = 1.3;
+        clickCtx.stroke();
+        clickCtx.restore();
+
+        clickCtx.font = "600 10px monospace";
+        clickCtx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
+        clickCtx.fillText("|0⟩", r1 * 0.72, -r1 * 0.55);
+        clickCtx.fillStyle = `rgba(34, 211, 238, ${alpha})`;
+        clickCtx.fillText("|1⟩", -r1 * 0.95, r1 * 0.65);
+
+        clickCtx.restore();
+        if (db.age >= db.duration) doubleBursts.splice(d, 1);
+      }
+
+      // Micro-spark burst on primary buttons
+      for (let sp = sparks.length - 1; sp >= 0; sp--) {
+        const s = sparks[sp];
+        s.age += dt;
+        s.x += s.vx * (dt / 16);
+        s.y += s.vy * (dt / 16);
+        s.vx *= 0.94;
+        s.vy *= 0.94;
+        const alpha = Math.max(0, 1 - s.age / s.duration);
+        clickCtx.beginPath();
+        clickCtx.arc(s.x, s.y, 1.8 * alpha + 0.5, 0, Math.PI * 2);
+        clickCtx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
+        clickCtx.fill();
+        if (s.age >= s.duration) sparks.splice(sp, 1);
       }
 
       animId = requestAnimationFrame(renderWeb);
@@ -263,9 +405,24 @@ export function QuantumCursorEffects() {
       lastY = pointer.y === -9999 ? e.clientY : lastY;
       pointer.x = e.clientX;
       pointer.y = e.clientY;
+
       if (!coarse) {
         setCursor({ x: e.clientX, y: e.clientY, visible: true });
+        const speed = Math.hypot(e.clientX - lastX, e.clientY - lastY);
+        if (speed > 2) {
+          trailPoints.push({ x: e.clientX, y: e.clientY, age: 0 });
+          if (trailPoints.length > 22) trailPoints.shift();
+        }
       }
+
+      // Card border spotlight tracking
+      const card = (e.target as HTMLElement | null)?.closest?.(".nexus-card") as HTMLElement | null;
+      if (card) {
+        const rect = card.getBoundingClientRect();
+        card.style.setProperty("--mx", `${e.clientX - rect.left}px`);
+        card.style.setProperty("--my", `${e.clientY - rect.top}px`);
+      }
+
       lastX = e.clientX;
       lastY = e.clientY;
     };
@@ -289,6 +446,22 @@ export function QuantumCursorEffects() {
         duration: 680,
       });
 
+      // Micro-spark burst on primary buttons
+      if ((e.target as HTMLElement | null)?.closest?.(".nexus-btn")) {
+        for (let i = 0; i < 8; i++) {
+          const a = (Math.PI * 2 * i) / 8 + (Math.random() - 0.5) * 0.35;
+          const speed = 2.2 + Math.random() * 2.2;
+          sparks.push({
+            x: e.clientX,
+            y: e.clientY,
+            vx: Math.cos(a) * speed,
+            vy: Math.sin(a) * speed,
+            age: 0,
+            duration: 420,
+          });
+        }
+      }
+
       const dx = e.clientX - lastX;
       const dy = e.clientY - lastY;
       const angle = dx === 0 && dy === 0 ? -45 : (Math.atan2(dy, dx) * 180) / Math.PI;
@@ -299,11 +472,16 @@ export function QuantumCursorEffects() {
       }, 650);
     };
 
+    const onDoubleClick = (e: MouseEvent) => {
+      doubleBursts.push({ x: e.clientX, y: e.clientY, age: 0, duration: 820 });
+    };
+
     const onUp = () => setPressing(false);
 
     window.addEventListener("mousemove", onMove, { passive: true });
     document.addEventListener("mouseleave", onLeave);
     window.addEventListener("mousedown", onDown);
+    window.addEventListener("dblclick", onDoubleClick);
     window.addEventListener("mouseup", onUp);
 
     return () => {
@@ -312,6 +490,7 @@ export function QuantumCursorEffects() {
       window.removeEventListener("mousemove", onMove);
       document.removeEventListener("mouseleave", onLeave);
       window.removeEventListener("mousedown", onDown);
+      window.removeEventListener("dblclick", onDoubleClick);
       window.removeEventListener("mouseup", onUp);
     };
   }, [enabled]);

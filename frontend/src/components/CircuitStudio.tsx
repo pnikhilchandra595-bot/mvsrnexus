@@ -129,6 +129,8 @@ export function CircuitStudio({ compact = false, initialPreset = "bell" }: Circu
   const [codeTab, setCodeTab] = useState<"qiskit" | "qasm">("qiskit");
   const [pulseKey, setPulseKey] = useState(0);
   const [hoverCell, setHoverCell] = useState<{ qubit: number; step: number } | null>(null);
+  const [flashGateId, setFlashGateId] = useState<string | null>(null);
+  const [probView, setProbView] = useState<"bars" | "wheel">("bars");
 
   // Restore circuit from ?c= URL parameter on /lab
   useEffect(() => {
@@ -195,6 +197,10 @@ export function CircuitStudio({ compact = false, initialPreset = "bell" }: Circu
       };
       setSpec((prev) => ({ ...prev, gates: [...prev.gates, newGate] }));
       setPendingControl(null);
+      setFlashGateId(newGate.id);
+      window.setTimeout(() => {
+        setFlashGateId((cur) => (cur === newGate.id ? null : cur));
+      }, 600);
       return;
     }
 
@@ -428,19 +434,32 @@ export function CircuitStudio({ compact = false, initialPreset = "bell" }: Circu
                 const bottomRow = Math.max(g.control!, g.target);
                 const topPx = topRow * 44 + 18;
                 const heightPx = (bottomRow - topRow) * 44;
+                const isFlashing = g.id === flashGateId;
                 return (
-                  <div
-                    key={`conn-${g.id}`}
-                    className="absolute w-0.5 -translate-x-1/2 rounded-full"
-                    style={{
-                      left: `${((g.step + 0.5) / maxSteps) * 100}%`,
-                      top: `${topPx}px`,
-                      height: `${heightPx}px`,
-                      backgroundColor: "var(--accent-helium)",
-                      boxShadow: "0 0 8px var(--accent-helium)",
-                      opacity: 0.75,
-                    }}
-                  />
+                  <div key={`conn-${g.id}`}>
+                    <div
+                      className="absolute w-0.5 -translate-x-1/2 rounded-full"
+                      style={{
+                        left: `${((g.step + 0.5) / maxSteps) * 100}%`,
+                        top: `${topPx}px`,
+                        height: `${heightPx}px`,
+                        backgroundColor: "var(--accent-helium)",
+                        boxShadow: "0 0 8px var(--accent-helium)",
+                        opacity: 0.75,
+                      }}
+                    />
+                    {isFlashing && (
+                      <div
+                        className="entanglement-flash-beam absolute w-1 rounded-full"
+                        style={{
+                          left: `${((g.step + 0.5) / maxSteps) * 100}%`,
+                          top: `${topPx}px`,
+                          height: `${heightPx}px`,
+                          background: "linear-gradient(180deg, #ffffff, var(--accent-helium))",
+                        }}
+                      />
+                    )}
+                  </div>
                 );
               })}
           </div>
@@ -593,16 +612,127 @@ export function CircuitStudio({ compact = false, initialPreset = "bell" }: Circu
           className={`rounded-lg border p-3 ${compact ? "" : "lg:col-span-8"}`}
           style={{ borderColor: "var(--border-subtle)", backgroundColor: "var(--bg-elevated)" }}
         >
-          <div className="mb-2 flex items-center justify-between text-xs">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs">
             <span className="font-semibold">
               State Probabilities {noise.enabled ? "(Ideal vs. Noisy)" : ""}
             </span>
-            <span className="font-code" style={{ color: "var(--text-muted)" }}>
-              1024 shots
-            </span>
+            <div className="flex items-center gap-2">
+              <div
+                className="flex rounded border p-0.5"
+                style={{ borderColor: "var(--border-subtle)", backgroundColor: "var(--bg-surface)" }}
+                role="tablist"
+                aria-label="Probability view mode"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={probView === "bars"}
+                  onClick={() => setProbView("bars")}
+                  className="rounded px-2 py-0.5 text-[11px] font-semibold"
+                  style={{
+                    backgroundColor: probView === "bars" ? "var(--accent-copper)" : "transparent",
+                    color: probView === "bars" ? "var(--accent-copper-fg)" : "var(--text-muted)",
+                  }}
+                >
+                  Bars
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={probView === "wheel"}
+                  onClick={() => setProbView("wheel")}
+                  className="rounded px-2 py-0.5 text-[11px] font-semibold"
+                  style={{
+                    backgroundColor: probView === "wheel" ? "var(--accent-copper)" : "transparent",
+                    color: probView === "wheel" ? "var(--accent-copper-fg)" : "var(--text-muted)",
+                  }}
+                >
+                  Phase Wheel
+                </button>
+              </div>
+              <span className="font-code" style={{ color: "var(--text-muted)" }}>
+                1024 shots
+              </span>
+            </div>
           </div>
 
-          <div className="space-y-1.5">
+          {probView === "wheel" ? (
+            <div key="wheel" className="tab-panel-enter flex flex-col items-center gap-3 sm:flex-row sm:justify-around">
+              <svg
+                width="210"
+                height="210"
+                viewBox="0 0 220 220"
+                className="shrink-0"
+                role="img"
+                aria-label="Radial phase-amplitude wheel"
+              >
+                {[22, 44, 66, 88].map((r) => (
+                  <circle
+                    key={r}
+                    cx="110"
+                    cy="110"
+                    r={r}
+                    fill="none"
+                    stroke="var(--border-subtle)"
+                    strokeDasharray={r === 88 ? undefined : "3 4"}
+                  />
+                ))}
+                {basisEntries.map((entry, idx) => {
+                  const angle = (idx / Math.max(1, basisEntries.length)) * Math.PI * 2 - Math.PI / 2;
+                  const mag = Math.sqrt(Math.max(0, entry.ideal));
+                  const r = Math.max(6, mag * 84);
+                  const x = 110 + Math.cos(angle) * r;
+                  const y = 110 + Math.sin(angle) * r;
+                  const lx = 110 + Math.cos(angle) * 98;
+                  const ly = 110 + Math.sin(angle) * 98;
+                  return (
+                    <g key={entry.label}>
+                      <line
+                        x1="110"
+                        y1="110"
+                        x2={x}
+                        y2={y}
+                        stroke="var(--accent-helium)"
+                        strokeWidth={entry.ideal > 0.01 ? "2.2" : "1"}
+                        strokeOpacity={entry.ideal > 0.01 ? 0.9 : 0.25}
+                      />
+                      <circle
+                        cx={x}
+                        cy={y}
+                        r={entry.ideal > 0.01 ? 4.5 : 2.2}
+                        fill={entry.ideal > 0.01 ? "var(--accent-brass)" : "var(--text-muted)"}
+                      />
+                      <text
+                        x={lx}
+                        y={ly}
+                        textAnchor="middle"
+                        dominantBaseline="middle"
+                        fontSize="9"
+                        className="font-code"
+                        fill="var(--text-teal)"
+                      >
+                        |{entry.label}⟩
+                      </text>
+                    </g>
+                  );
+                })}
+                <circle cx="110" cy="110" r="3" fill="#ffffff" />
+              </svg>
+
+              <div className="grid max-h-48 grid-cols-2 gap-x-4 gap-y-1.5 overflow-y-auto text-xs">
+                {basisEntries.map((entry) => (
+                  <div key={entry.label} className="flex items-center gap-2 font-code">
+                    <span style={{ color: "var(--accent-helium)" }}>|{entry.label}⟩</span>
+                    <span>{(entry.ideal * 100).toFixed(1)}%</span>
+                    <span className="text-[10px]" style={{ color: "var(--text-muted)" }}>
+                      {entry.phaseDeg.toFixed(0)}°
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : (
+          <div key="bars" className="tab-panel-enter space-y-1.5">
             {basisEntries.map((entry) => (
               <div key={entry.label} className="flex items-center gap-2 text-xs">
                 <span className="w-16 shrink-0 font-code">|{entry.label}⟩</span>
@@ -656,6 +786,7 @@ export function CircuitStudio({ compact = false, initialPreset = "bell" }: Circu
               </div>
             ))}
           </div>
+          )}
         </div>
 
         {!compact && (

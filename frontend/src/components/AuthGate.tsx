@@ -74,7 +74,9 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
       <Navbar />
       <CommandSearch />
       <main id="main-content" className="relative z-10 flex-1 w-full">
-        {children}
+        <div key={pathname} className="page-fade-enter">
+          {children}
+        </div>
       </main>
       <Footer />
     </>

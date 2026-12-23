@@ -104,17 +104,100 @@ body {
   background-color: var(--accent-helium);
 }
 
-/* High-craft architectural card hover with subtle top-edge light sheen */
+/* High-craft architectural card hover with subtle top-edge light sheen + cursor spotlight */
 .nexus-card {
+  position: relative;
   transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
     border-color 200ms ease,
     box-shadow 200ms ease;
+}
+.nexus-card::before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  opacity: 0;
+  transition: opacity 220ms ease;
+  background: radial-gradient(
+    240px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(34, 211, 238, 0.16),
+    transparent 70%
+  );
+}
+.nexus-card:hover::before {
+  opacity: 1;
 }
 .nexus-card:hover {
   transform: translateY(-2px);
   border-color: var(--accent-helium);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14),
     0 12px 28px -14px rgba(34, 211, 238, 0.24);
+}
+
+/* Smooth 180ms page-content fade-in on route change */
+@keyframes pageFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.page-fade-enter {
+  animation: pageFadeIn 180ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Scroll-reveal choreography */
+.scroll-reveal-pending {
+  opacity: 0;
+  transform: translateY(14px);
+}
+.scroll-reveal-visible {
+  opacity: 1;
+  transform: translateY(0);
+  transition: opacity 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Two-qubit entanglement flash along vertical connector */
+@keyframes entanglementFlash {
+  0% {
+    opacity: 1;
+    transform: translateX(-50%) scaleY(0.15);
+    box-shadow: 0 0 16px #ffffff, 0 0 24px var(--accent-helium);
+  }
+  50% {
+    opacity: 1;
+    transform: translateX(-50%) scaleY(1);
+    box-shadow: 0 0 18px #ffffff, 0 0 28px var(--accent-helium);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(-50%) scaleY(1);
+  }
+}
+.entanglement-flash-beam {
+  transform-origin: top center;
+  animation: entanglementFlash 560ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Hero orbital halo slow rotations */
+@keyframes orbitalSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+.orbital-spin {
+  animation: orbitalSpin 28s linear infinite;
+}
+.orbital-spin-reverse {
+  animation: orbitalSpin 36s linear infinite reverse;
 }
 
 /* Smooth tab/panel fade-slide entrance */
