@@ -336,30 +336,7 @@ export function Navbar({ minimal = false }: { minimal?: boolean }) {
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
-          {minimal ? (
-            <nav aria-label="Pre-login navigation" className="hidden items-center gap-2 md:flex">
-              {[
-                { href: "/login", label: "Overview" },
-                { href: "/advisory", label: "Advisory" },
-                { href: "/organising-committee", label: "Organising Committee" },
-              ].map((item) => {
-                const active = pathname === item.href;
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    className="rounded-full px-3.5 py-1.5 text-xs font-semibold no-underline transition-colors sm:text-sm"
-                    style={{
-                      backgroundColor: active ? "var(--accent-copper)" : "var(--bg-surface)",
-                      color: active ? "var(--accent-copper-fg)" : "var(--text-teal)",
-                    }}
-                  >
-                    {item.label}
-                  </Link>
-                );
-              })}
-            </nav>
-          ) : (
+          {!minimal && (
             <button
               type="button"
               onClick={openSearch}
@@ -446,30 +423,7 @@ export function Navbar({ minimal = false }: { minimal?: boolean }) {
             </>
           )}
 
-          {minimal ? (
-            <nav aria-label="Pre-login navigation" className="hidden items-center gap-2 md:flex">
-              {[
-                { href: "/login", label: "Overview" },
-                { href: "/advisory", label: "Advisory" },
-                { href: "/organising-committee", label: "Organising Committee" },
-              ].map((item) => {
-                const active = pathname === item.href;
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    className="rounded-full px-3.5 py-1.5 text-xs font-semibold no-underline transition-colors sm:text-sm"
-                    style={{
-                      backgroundColor: active ? "var(--accent-copper)" : "var(--bg-surface)",
-                      color: active ? "var(--accent-copper-fg)" : "var(--text-teal)",
-                    }}
-                  >
-                    {item.label}
-                  </Link>
-                );
-              })}
-            </nav>
-          ) : (
+          {!minimal && (
             <button
               type="button"
               onClick={() => setMobileOpen((v) => !v)}
