@@ -23,8 +23,19 @@ interface Shockwave {
   alpha: number;
 }
 
+interface ClickWeb {
+  x: number;
+  y: number;
+  rotation: number;
+  spokes: number;
+  maxRadius: number;
+  age: number;
+  duration: number;
+}
+
 export function QuantumCursorEffects() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const clickCanvasRef = useRef<HTMLCanvasElement>(null);
   const [enabled, setEnabled] = useState(false);
   const [cursor, setCursor] = useState<{ x: number; y: number; visible: boolean }>({
     x: -100,
@@ -44,22 +55,28 @@ export function QuantumCursorEffects() {
   useEffect(() => {
     if (!enabled) return;
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    const clickCanvas = clickCanvasRef.current;
+    if (!canvas || !clickCanvas) return;
     const ctx = canvas.getContext("2d");
-    if (!ctx) return;
+    const clickCtx = clickCanvas.getContext("2d");
+    if (!ctx || !clickCtx) return;
 
     const coarse = window.matchMedia("(pointer: coarse)").matches;
     let animId = 0;
 
     const nodes: WebNode[] = [];
     const shockwaves: Shockwave[] = [];
+    const clickWebs: ClickWeb[] = [];
     const pointer = { x: -9999, y: -9999 };
     let lastX = 0;
     let lastY = 0;
+    let lastTime = performance.now();
 
     const resize = () => {
       canvas.width = window.innerWidth;
       canvas.height = window.innerHeight;
+      clickCanvas.width = window.innerWidth;
+      clickCanvas.height = window.innerHeight;
       if (nodes.length === 0) {
         const count = Math.min(75, Math.max(32, Math.floor((canvas.width * canvas.height) / 22000)));
         for (let i = 0; i < count; i++) {
@@ -75,8 +92,88 @@ export function QuantumCursorEffects() {
     resize();
     window.addEventListener("resize", resize);
 
-    const renderWeb = () => {
+    const drawClickWeb = (web: ClickWeb) => {
+      const t = Math.min(1, web.age / web.duration);
+      // Fast weave-out, smooth fade
+      const easeOut = 1 - Math.pow(1 - Math.min(1, t * 1.65), 3);
+      const alpha = t < 0.2 ? t / 0.2 : Math.max(0, 1 - (t - 0.2) / 0.8);
+      const currentRadius = web.maxRadius * easeOut;
+      if (currentRadius <= 2 || alpha <= 0.01) return;
+
+      clickCtx.save();
+      clickCtx.translate(web.x, web.y);
+      clickCtx.rotate(web.rotation);
+
+      const step = (Math.PI * 2) / web.spokes;
+
+      // Radial anchor spokes
+      clickCtx.lineWidth = 1.25;
+      clickCtx.strokeStyle = `rgba(34, 211, 238, ${alpha * 0.82})`;
+      for (let i = 0; i < web.spokes; i++) {
+        const angle = i * step;
+        const ex = Math.cos(angle) * currentRadius;
+        const ey = Math.sin(angle) * currentRadius;
+        clickCtx.beginPath();
+        clickCtx.moveTo(0, 0);
+        clickCtx.lineTo(ex, ey);
+        clickCtx.stroke();
+
+        // Outer tip anchor node
+        clickCtx.beginPath();
+        clickCtx.arc(ex, ey, 1.8, 0, Math.PI * 2);
+        clickCtx.fillStyle = `rgba(250, 204, 21, ${alpha * 0.9})`;
+        clickCtx.fill();
+      }
+
+      // Concentric scalloped silk rings
+      const rings = [0.22, 0.42, 0.62, 0.82, 1.0];
+      for (let rIdx = 0; rIdx < rings.length; rIdx++) {
+        const ringRatio = rings[rIdx];
+        // Progressive ring reveal from center outward
+        const ringProgress = Math.min(1, Math.max(0, (easeOut - ringRatio * 0.25) / 0.75));
+        if (ringProgress <= 0) continue;
+
+        const r = currentRadius * ringRatio;
+        clickCtx.beginPath();
+        for (let i = 0; i < web.spokes; i++) {
+          const a0 = i * step;
+          const a1 = (i + 1) * step;
+          const midA = (a0 + a1) / 2;
+          const x0 = Math.cos(a0) * r;
+          const y0 = Math.sin(a0) * r;
+          const x1 = Math.cos(a1) * r;
+          const y1 = Math.sin(a1) * r;
+          const sag = r * 0.86;
+          const cx = Math.cos(midA) * sag;
+          const cy = Math.sin(midA) * sag;
+
+          if (i === 0) clickCtx.moveTo(x0, y0);
+          clickCtx.quadraticCurveTo(cx, cy, x1, y1);
+        }
+        clickCtx.closePath();
+        clickCtx.lineWidth = rIdx % 2 === 0 ? 1.15 : 0.95;
+        clickCtx.strokeStyle =
+          rIdx % 2 === 0
+            ? `rgba(192, 132, 252, ${alpha * 0.78 * ringProgress})`
+            : `rgba(34, 211, 238, ${alpha * 0.68 * ringProgress})`;
+        clickCtx.stroke();
+      }
+
+      // Glowing center knot
+      clickCtx.beginPath();
+      clickCtx.arc(0, 0, 2.8, 0, Math.PI * 2);
+      clickCtx.fillStyle = `rgba(250, 204, 21, ${alpha})`;
+      clickCtx.fill();
+
+      clickCtx.restore();
+    };
+
+    const renderWeb = (now: number) => {
+      const dt = Math.min(50, now - lastTime);
+      lastTime = now;
+
       ctx.clearRect(0, 0, canvas.width, canvas.height);
+      clickCtx.clearRect(0, 0, clickCanvas.width, clickCanvas.height);
 
       // Update & draw nodes
       for (const n of nodes) {
@@ -151,9 +248,19 @@ export function QuantumCursorEffects() {
         if (sw.alpha < 0.03) shockwaves.splice(s, 1);
       }
 
+      // Draw click-woven radial spider webs on top layer
+      for (let w = clickWebs.length - 1; w >= 0; w--) {
+        const web = clickWebs[w];
+        web.age += dt;
+        drawClickWeb(web);
+        if (web.age >= web.duration) {
+          clickWebs.splice(w, 1);
+        }
+      }
+
       animId = requestAnimationFrame(renderWeb);
     };
-    renderWeb();
+    animId = requestAnimationFrame(renderWeb);
 
     const onMove = (e: MouseEvent) => {
       lastX = pointer.x === -9999 ? e.clientX : lastX;
@@ -176,6 +283,15 @@ export function QuantumCursorEffects() {
     const onDown = (e: MouseEvent) => {
       setPressing(true);
       shockwaves.push({ x: e.clientX, y: e.clientY, radius: 6, alpha: 0.9 });
+      clickWebs.push({
+        x: e.clientX,
+        y: e.clientY,
+        rotation: Math.random() * Math.PI * 0.5,
+        spokes: 10,
+        maxRadius: 105 + Math.random() * 25,
+        age: 0,
+        duration: 780,
+      });
 
       const dx = e.clientX - lastX;
       const dy = e.clientY - lastY;
@@ -213,6 +329,11 @@ export function QuantumCursorEffects() {
         className="pointer-events-none fixed inset-0 z-[5] opacity-85"
         aria-hidden="true"
       />
+      <canvas
+        ref={clickCanvasRef}
+        className="pointer-events-none fixed inset-0 z-[88]"
+        aria-hidden="true"
+      />
 
       <div className="pointer-events-none fixed inset-0 z-[90] overflow-hidden" aria-hidden="true">
         {cursor.visible && (
@@ -221,20 +342,45 @@ export function QuantumCursorEffects() {
             style={{
               left: cursor.x,
               top: cursor.y,
-              transform: `translate(-50%, -50%) scale(${pressing ? 0.78 : 1})`,
+              transform: `translate(-50%, -50%) scale(${pressing ? 0.82 : 1}) rotate(${pressing ? 22 : 0}deg)`,
             }}
           >
-            <div
-              className="h-7 w-7 rounded-full border opacity-65"
+            <svg
+              width="38"
+              height="38"
+              viewBox="0 0 40 40"
+              fill="none"
               style={{
-                borderColor: pressing ? "var(--accent-copper)" : "var(--accent-helium)",
-                boxShadow: pressing ? "0 0 14px var(--accent-copper)" : "0 0 8px var(--accent-helium)",
+                filter: pressing
+                  ? "drop-shadow(0 0 8px var(--accent-copper))"
+                  : "drop-shadow(0 0 5px var(--accent-helium))",
               }}
-            />
-            <div
-              className="absolute left-1/2 top-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full"
-              style={{ backgroundColor: "var(--accent-brass)" }}
-            />
+            >
+              {/* 8 radial spider-web spokes */}
+              <path
+                d="M20 3V37M3 20H37M8 8L32 32M32 8L8 32"
+                stroke={pressing ? "var(--accent-copper)" : "var(--accent-helium)"}
+                strokeWidth="1.15"
+                strokeOpacity="0.85"
+                strokeLinecap="round"
+              />
+              {/* Outer scalloped silk ring */}
+              <path
+                d="M34 20 Q28 24 30 30 Q24 28 20 34 Q16 28 10 30 Q12 24 6 20 Q12 16 10 10 Q16 12 20 6 Q24 12 30 10 Q28 16 34 20 Z"
+                stroke={pressing ? "var(--accent-brass)" : "var(--accent-copper)"}
+                strokeWidth="1.1"
+                strokeOpacity="0.8"
+              />
+              {/* Inner scalloped silk ring */}
+              <path
+                d="M27 20 Q24 22 25 25 Q22 24 20 27 Q18 24 15 25 Q16 22 13 20 Q16 18 15 15 Q18 16 20 13 Q22 16 25 15 Q24 18 27 20 Z"
+                stroke="var(--accent-helium)"
+                strokeWidth="1"
+                strokeOpacity="0.85"
+              />
+              {/* Center node */}
+              <circle cx="20" cy="20" r="2.2" fill="var(--accent-brass)" />
+            </svg>
           </div>
         )}
 
