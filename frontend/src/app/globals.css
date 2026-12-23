@@ -84,6 +84,16 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+h1,
+h2 {
+  font-family: var(--font-display), var(--font-sans);
+  font-weight: 800;
+  font-style: italic;
+  text-transform: uppercase;
+  letter-spacing: -0.015em;
+  line-height: 1.02;
+}
+
 /* Custom thin scrollbars */
 * {
   scrollbar-width: thin;
@@ -104,12 +114,14 @@ body {
   background-color: var(--accent-helium);
 }
 
-/* High-craft architectural card hover with subtle top-edge light sheen + cursor spotlight */
+/* High-craft architectural + Spider-Verse hard-offset card hover */
 .nexus-card {
   position: relative;
-  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 200ms ease,
-    box-shadow 200ms ease;
+  border-width: 2px !important;
+  box-shadow: 4px 4px 0 rgba(124, 58, 237, 0.55);
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 180ms ease,
+    box-shadow 180ms ease;
 }
 .nexus-card::before {
   content: "";
@@ -137,10 +149,9 @@ body {
   opacity: 1;
 }
 .nexus-card:hover {
-  transform: translateY(-2px);
+  transform: translate(-2px, -2px);
   border-color: var(--accent-helium);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14),
-    0 12px 28px -14px rgba(34, 211, 238, 0.24);
+  box-shadow: 6px 6px 0 var(--accent-brass);
 }
 
 /* Smooth 180ms page-content fade-in on route change */
