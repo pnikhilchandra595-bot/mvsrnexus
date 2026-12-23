@@ -23,3 +23,8 @@ app.add_middleware(
 )
 
 app.include_router(v1_router, prefix="/api/v1")
+
+
+@app.get("/")
+def root():
+    return {"status": "ok", "app": settings.app_name, "health": "/api/v1/health"}
