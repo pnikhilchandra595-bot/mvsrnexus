@@ -35,6 +35,7 @@ class User(Base):
     email: Mapped[str] = mapped_column(String(255), unique=True, index=True)
     full_name: Mapped[str] = mapped_column(String(255))
     role: Mapped[str] = mapped_column(String(50), default=RoleName.STUDENT.value)
+    department_slug: Mapped[str] = mapped_column(String(64), default="")
     password_hash: Mapped[str] = mapped_column(String(255), default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
@@ -184,6 +185,7 @@ class CentralPost(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
     post_type: Mapped[str] = mapped_column(String(64), index=True)
+    department_slug: Mapped[str] = mapped_column(String(64), default="it", index=True)
     title: Mapped[str] = mapped_column(String(255))
     description: Mapped[str] = mapped_column(Text)
     event_date: Mapped[str] = mapped_column(String(64), default="")
@@ -192,4 +194,34 @@ class CentralPost(Base):
     author_email: Mapped[str] = mapped_column(String(255), default="")
     status: Mapped[str] = mapped_column(String(32), default="Pending Approval")
     approved_by: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class RegistrationForm(Base):
+    __tablename__ = "registration_forms"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    slug: Mapped[str] = mapped_column(String(120), unique=True, index=True)
+    title: Mapped[str] = mapped_column(String(255))
+    activity_type: Mapped[str] = mapped_column(String(64), default="event")
+    department_slug: Mapped[str] = mapped_column(String(64), default="it", index=True)
+    event_date: Mapped[str] = mapped_column(String(64), default="")
+    seat_limit: Mapped[int] = mapped_column(Integer, default=60)
+    eligibility: Mapped[str] = mapped_column(String(255), default="All MVSR Students & Faculty")
+    extra_fields: Mapped[list] = mapped_column(JSON, default=list)
+    is_open: Mapped[bool] = mapped_column(Integer, default=1)
+    created_by: Mapped[str] = mapped_column(String(255), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class UnifiedRegistration(Base):
+    __tablename__ = "unified_registrations"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    form_id: Mapped[int] = mapped_column(ForeignKey("registration_forms.id"), index=True)
+    user_email: Mapped[str] = mapped_column(String(255), index=True)
+    user_name: Mapped[str] = mapped_column(String(255))
+    team_name: Mapped[str] = mapped_column(String(120), default="")
+    extra_answers: Mapped[dict] = mapped_column(JSON, default=dict)
+    status: Mapped[str] = mapped_column(String(32), default="Registered")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

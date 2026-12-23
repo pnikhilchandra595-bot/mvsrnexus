@@ -50,80 +50,112 @@ export default function HomePage() {
         </Link>
       </div>
 
-      {/* Hero: Full-screen 12-column architectural workspace */}
-      <section className="relative grid gap-8 lg:grid-cols-12 lg:items-start">
+      {/* Hero: Quantum Cryostat Banner with title & tagline on the dark left, live circuit below */}
+      <section className="relative space-y-6">
         <HeroOrbitalHalo />
-        <div className="relative z-10 space-y-5 lg:col-span-5">
+        <div
+          className="relative z-10 overflow-hidden rounded-xl border"
+          style={{
+            borderColor: "var(--border-strong)",
+            backgroundColor: "#060b1c",
+          }}
+        >
+          <img
+            src="/images/quantum-cryostat-hero.jpg"
+            alt="Quantum dilution refrigerator cryostat with glowing quantum interference waves"
+            className="h-[360px] w-full object-cover object-right opacity-90 sm:h-[420px]"
+          />
           <div
-            className="inline-flex items-center gap-2 rounded-full border px-3 py-1 font-code text-[11px] font-semibold uppercase tracking-wider"
+            className="absolute inset-0 flex flex-col justify-center p-6 sm:p-10 lg:max-w-2xl"
             style={{
-              borderColor: "var(--border-strong)",
-              backgroundColor: "var(--bg-surface)",
-              color: "var(--accent-helium)",
+              background:
+                "linear-gradient(90deg, rgba(6,11,28,0.96) 0%, rgba(6,11,28,0.82) 65%, rgba(6,11,28,0.12) 100%)",
             }}
           >
-            Department of IT · MVSR Engineering College
-          </div>
-
-          <h1 className="text-4xl font-semibold leading-tight tracking-tight sm:text-5xl xl:text-6xl">
-            MVSR Quantum Nexus
-          </h1>
-
-          <p className="text-base leading-relaxed sm:text-lg" style={{ color: "var(--text-muted)" }}>
-            A working quantum lab presented as a calm research notebook—combining a 10-qubit
-            interactive simulator, in-browser Python execution, structured curriculum, and faculty
-            research verticals in Hyderabad.
-          </p>
-
-          <div className="flex flex-wrap gap-3 pt-1">
-            <Link
-              href="/lab"
-              className="nexus-btn group inline-flex items-center gap-2 rounded-md px-5 py-2.5 text-sm font-semibold no-underline"
+            <div
+              className="inline-flex w-fit items-center gap-2 rounded-full border px-3 py-1 font-code text-[11px] font-semibold uppercase tracking-wider"
               style={{
-                backgroundColor: "var(--accent-copper)",
-                color: "var(--accent-copper-fg)",
+                borderColor: "rgba(34, 211, 238, 0.45)",
+                backgroundColor: "rgba(10, 17, 40, 0.78)",
+                color: "#22d3ee",
               }}
             >
-              Launch Circuit Studio
-              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" aria-hidden="true" />
-            </Link>
-            <Link
-              href="/events"
-              className="nexus-btn group inline-flex items-center gap-2 rounded-md border px-5 py-2.5 text-sm font-semibold no-underline"
-              style={{
-                borderColor: "var(--border-strong)",
-                backgroundColor: "var(--bg-surface)",
-                color: "var(--text-teal)",
-              }}
-            >
-              5-Day FDP Proposal
-              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" aria-hidden="true" />
-            </Link>
-          </div>
+              Department of IT · MVSR Engineering College
+            </div>
 
-          {/* Metrics Strip */}
-          <div className="grid grid-cols-2 gap-3 pt-3">
-            {PLATFORM_METRICS.map((m) => (
-              <div
-                key={m.value}
-                className="nexus-card rounded-lg border p-3.5"
+            <h1 className="mt-3 text-3xl font-semibold leading-tight tracking-tight text-white sm:text-5xl">
+              MVSR Quantum Nexus
+            </h1>
+            <p className="mt-1.5 font-notebook text-base italic sm:text-lg" style={{ color: "#facc15" }}>
+              Connecting Minds. Shaping the Quantum Future.
+            </p>
+            <p className="mt-3 max-w-xl text-sm leading-relaxed text-slate-200 sm:text-base">
+              Quantum Technology Research & Innovation Forum — combining a 10-qubit interactive
+              simulator, Python lab, curriculum, college-wide activities, and faculty research in
+              Hyderabad.
+            </p>
+
+            <div className="mt-5 flex flex-wrap gap-3">
+              <Link
+                href="/lab"
+                className="nexus-btn group inline-flex items-center gap-2 rounded-md px-5 py-2.5 text-sm font-semibold no-underline"
                 style={{
-                  borderColor: "var(--border-subtle)",
-                  backgroundColor: "var(--bg-surface)",
+                  backgroundColor: "var(--accent-copper)",
+                  color: "var(--accent-copper-fg)",
                 }}
               >
-                <div className="font-code text-sm font-semibold" style={{ color: "var(--accent-helium)" }}>
-                  {m.value}
-                </div>
-                <div className="mt-0.5 text-xs" style={{ color: "var(--text-muted)" }}>
-                  {m.label}
-                </div>
-              </div>
-            ))}
+                Launch Circuit Studio
+                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" aria-hidden="true" />
+              </Link>
+              <Link
+                href="/events"
+                className="nexus-btn group inline-flex items-center gap-2 rounded-md border px-5 py-2.5 text-sm font-semibold text-white no-underline"
+                style={{
+                  borderColor: "rgba(34, 211, 238, 0.45)",
+                  backgroundColor: "rgba(10, 17, 40, 0.65)",
+                }}
+              >
+                5-Day FDP Proposal
+                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" aria-hidden="true" />
+              </Link>
+              <Link
+                href="/my-registrations"
+                className="nexus-btn group inline-flex items-center gap-2 rounded-md border px-5 py-2.5 text-sm font-semibold text-white no-underline"
+                style={{
+                  borderColor: "rgba(250, 204, 21, 0.45)",
+                  backgroundColor: "rgba(10, 17, 40, 0.65)",
+                }}
+              >
+                My Registrations
+                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" aria-hidden="true" />
+              </Link>
+            </div>
           </div>
         </div>
 
-        <div className="lg:col-span-7">
+        {/* Metrics Strip */}
+        <div className="relative z-10 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {PLATFORM_METRICS.map((m) => (
+            <div
+              key={m.value}
+              className="nexus-card rounded-lg border p-3.5"
+              style={{
+                borderColor: "var(--border-subtle)",
+                backgroundColor: "var(--bg-surface)",
+              }}
+            >
+              <div className="font-code text-sm font-semibold" style={{ color: "var(--accent-helium)" }}>
+                {m.value}
+              </div>
+              <div className="mt-0.5 text-xs" style={{ color: "var(--text-muted)" }}>
+                {m.label}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Live Circuit Demo directly below Hero */}
+        <div className="relative z-10">
           <CircuitStudio compact initialPreset="bell" />
         </div>
       </section>

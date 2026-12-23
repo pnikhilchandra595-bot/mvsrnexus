@@ -325,3 +325,84 @@ def test_workshops_certificates_hackathons_posts_and_dpdp():
     )
     assert deleted.status_code == 200
     assert deleted.json()["status"] == "deleted"
+
+
+def test_departments_unified_registration_and_scoped_coordinator():
+    client.cookies.clear()
+    depts = client.get("/api/v1/departments")
+    assert depts.status_code == 200
+    assert any(d["slug"] == "it" for d in depts.json()["departments"])
+
+    # IT-scoped coordinator
+    it_coord = client.post(
+        "/api/v1/auth/register",
+        json={
+            "email": "itcoord@mvsrec.edu.in",
+            "full_name": "IT Coordinator",
+            "password": "StrongPassword123",
+            "role": "coordinator",
+            "department_slug": "it",
+        },
+    ).json()
+    it_token = it_coord["token"]
+
+    # Coordinator cannot create a form for CSE
+    denied = client.post(
+        "/api/v1/registrations/forms",
+        headers={"Authorization": f"Bearer {it_token}"},
+        json={
+            "slug": "cse-ai-talk",
+            "title": "CSE AI Seminar",
+            "activity_type": "webinar",
+            "department_slug": "cse",
+            "seat_limit": 1,
+        },
+    )
+    assert denied.status_code == 403
+
+    # Coordinator can create a form for IT with seat_limit=1
+    created = client.post(
+        "/api/v1/registrations/forms",
+        headers={"Authorization": f"Bearer {it_token}"},
+        json={
+            "slug": "it-qiskit-bootcamp",
+            "title": "IT Qiskit Bootcamp",
+            "activity_type": "workshop",
+            "department_slug": "it",
+            "seat_limit": 1,
+            "extra_fields": [{"name": "roll", "label": "Roll Number"}],
+        },
+    )
+    assert created.status_code == 201
+
+    # First student gets Registered, second gets Waitlisted
+    s1 = client.post(
+        "/api/v1/auth/register",
+        json={
+            "email": "u1@mvsrec.edu.in",
+            "full_name": "User One",
+            "password": "StrongPassword123",
+            "role": "student",
+        },
+    ).json()
+    r1 = client.post(
+        "/api/v1/registrations/forms/it-qiskit-bootcamp/register",
+        json={"user_name": "User One", "user_email": "u1@mvsrec.edu.in", "extra_answers": {"roll": "001"}},
+    )
+    assert r1.status_code == 201
+    assert r1.json()["status"] == "Registered"
+
+    r2 = client.post(
+        "/api/v1/registrations/forms/it-qiskit-bootcamp/register",
+        json={"user_name": "User Two", "user_email": "u2@mvsrec.edu.in"},
+    )
+    assert r2.status_code == 201
+    assert r2.json()["status"] == "Waitlisted"
+
+    # /me/registrations returns User One's registration
+    me_regs = client.get(
+        "/api/v1/me/registrations",
+        headers={"Authorization": f"Bearer {s1['token']}"},
+    )
+    assert me_regs.status_code == 200
+    assert any(x["title"] == "IT Qiskit Bootcamp" for x in me_regs.json()["registrations"])

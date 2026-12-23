@@ -31,8 +31,10 @@ from app.models.domain import (
     EventRegistration,
     FdpRegistration,
     HackathonTeam,
+    RegistrationForm,
     RoleName,
     SavedCircuit,
+    UnifiedRegistration,
     User,
     WorkshopSignup,
 )
@@ -49,6 +51,7 @@ class RegisterRequest(BaseModel):
     full_name: str = Field(min_length=1, max_length=255)
     password: str = Field(min_length=8, max_length=128)
     role: RoleName = RoleName.STUDENT
+    department_slug: str = Field(default="", max_length=64)
 
 
 class LoginRequest(BaseModel):
@@ -133,6 +136,7 @@ def register_user(payload: RegisterRequest, response: Response, db: Session = De
         email=payload.email.lower(),
         full_name=payload.full_name,
         role=payload.role.value,
+        department_slug=payload.department_slug.strip().lower(),
         password_hash=hash_password(payload.password),
     )
     db.add(user)
@@ -854,6 +858,7 @@ ALLOWED_POST_TYPES = {"event", "workshop", "hackathon", "fdp", "news", "research
 
 class CentralPostCreate(BaseModel):
     post_type: str
+    department_slug: str = Field(default="it", max_length=64)
     title: str = Field(min_length=3, max_length=255)
     description: str = Field(min_length=5, max_length=4000)
     event_date: str = Field(default="", max_length=64)
@@ -868,6 +873,7 @@ class CentralPostStatusUpdate(BaseModel):
 @router.get("/posts")
 def list_posts(
     post_type: str | None = None,
+    department_slug: str | None = None,
     include_all: bool = False,
     request: Request = None,  # type: ignore[assignment]
     db: Session = Depends(get_db),
@@ -875,6 +881,8 @@ def list_posts(
     q = db.query(CentralPost)
     if post_type:
         q = q.filter(CentralPost.post_type == post_type)
+    if department_slug:
+        q = q.filter(CentralPost.department_slug == department_slug)
     session = get_current_session(request) if request else None
     is_staff = bool(session and session.get("role") in FDP_ADMIN_ROLES)
     if not (include_all and is_staff):
@@ -885,6 +893,7 @@ def list_posts(
             {
                 "id": r.id,
                 "post_type": r.post_type,
+                "department_slug": r.department_slug,
                 "title": r.title,
                 "description": r.description,
                 "event_date": r.event_date,
@@ -910,10 +919,19 @@ def create_central_post(payload: CentralPostCreate, request: Request, db: Sessio
     ):
         raise HTTPException(status_code=400, detail="Attachment URL must start with https:// or /.")
 
+    dept = payload.department_slug.strip().lower() or "it"
+    user = db.query(User).filter(User.id == session["uid"]).first()
+    if user and user.role == RoleName.COORDINATOR.value and user.department_slug and user.department_slug != dept:
+        raise HTTPException(
+            status_code=403,
+            detail=f"Coordinator can only post for their assigned department ({user.department_slug}).",
+        )
+
     is_staff = session["role"] in FDP_ADMIN_ROLES
     initial_status = "Published" if is_staff else "Pending Approval"
     post = CentralPost(
         post_type=payload.post_type,
+        department_slug=dept,
         title=payload.title,
         description=payload.description,
         event_date=payload.event_date,
@@ -926,7 +944,7 @@ def create_central_post(payload: CentralPostCreate, request: Request, db: Sessio
     db.add(post)
     db.commit()
     db.refresh(post)
-    return {"id": post.id, "status": post.status, "title": post.title}
+    return {"id": post.id, "status": post.status, "title": post.title, "department_slug": post.department_slug}
 
 
 @router.patch("/posts/{post_id}/status")
@@ -944,6 +962,19 @@ def update_central_post_status(
     post = db.query(CentralPost).filter(CentralPost.id == post_id).first()
     if not post:
         raise HTTPException(status_code=404, detail="Post not found.")
+
+    user = db.query(User).filter(User.id == session["uid"]).first()
+    if (
+        user
+        and user.role == RoleName.COORDINATOR.value
+        and user.department_slug
+        and user.department_slug != post.department_slug
+    ):
+        raise HTTPException(
+            status_code=403,
+            detail=f"Coordinator can only approve posts in {user.department_slug}.",
+        )
+
     post.status = payload.status
     if payload.status == "Published":
         post.approved_by = session["email"]
@@ -970,3 +1001,304 @@ def admin_participation_reports(request: Request, db: Session = Depends(get_db))
         "published_posts": db.query(CentralPost).filter(CentralPost.status == "Published").count(),
         "pending_posts": db.query(CentralPost).filter(CentralPost.status == "Pending Approval").count(),
     }
+
+
+# ---------------------------------------------------------------------------
+# Departments & Clubs Catalog (with scoped posts & registration forms)
+# ---------------------------------------------------------------------------
+DEPARTMENTS_CATALOG = [
+    {"slug": "it", "name": "Information Technology (IT)", "kind": "department", "lead": "HoD IT & Quantum Nexus Team", "summary": "Host department for MVSR Quantum Nexus, QUANTUM 360 FDP, and QML research."},
+    {"slug": "cse", "name": "Computer Science & Engineering (CSE)", "kind": "department", "lead": "Proposed · To be nominated", "summary": "Algorithms, AI/ML, and high-performance computing initiatives."},
+    {"slug": "ece", "name": "Electronics & Communication (ECE)", "kind": "department", "lead": "Proposed · To be nominated", "summary": "Quantum hardware interfaces, FPGA control, and signal processing."},
+    {"slug": "eee", "name": "Electrical & Electronics (EEE)", "kind": "department", "lead": "Proposed · To be nominated", "summary": "Smart grid optimization and quantum-inspired energy dispatch."},
+    {"slug": "mech", "name": "Mechanical Engineering", "kind": "department", "lead": "Proposed · To be nominated", "summary": "Cryogenic systems, CAD, and computational mechanics."},
+    {"slug": "civil", "name": "Civil Engineering", "kind": "department", "lead": "Proposed · To be nominated", "summary": "Infrastructure optimization and structural simulation."},
+    {"slug": "quantum-club", "name": "MVSR Quantum Student Chapter", "kind": "club", "lead": "Student Chapter (Proposed)", "summary": "Peer Qiskit study jams, hackathons, and Circuit Studio labs."},
+    {"slug": "ai-ml-club", "name": "AI & Quantum ML Club", "kind": "club", "lead": "Proposed · To be nominated", "summary": "Variational quantum circuits, PennyLane, and Kaggle sprints."},
+    {"slug": "cyber-club", "name": "Cybersecurity & Post-Quantum Club", "kind": "club", "lead": "Proposed · To be nominated", "summary": "Lattice cryptography, BB84 QKD demos, and CTF events."},
+]
+
+
+@router.get("/departments")
+def list_departments(db: Session = Depends(get_db)):
+    result = []
+    for d in DEPARTMENTS_CATALOG:
+        post_count = db.query(CentralPost).filter(CentralPost.department_slug == d["slug"], CentralPost.status == "Published").count()
+        form_count = db.query(RegistrationForm).filter(RegistrationForm.department_slug == d["slug"], RegistrationForm.is_open == 1).count()
+        result.append({**d, "post_count": post_count, "open_registrations": form_count})
+    return {"departments": result}
+
+
+@router.get("/departments/{slug}")
+def get_department_detail(slug: str, db: Session = Depends(get_db)):
+    dept = next((d for d in DEPARTMENTS_CATALOG if d["slug"] == slug), None)
+    if not dept:
+        raise HTTPException(status_code=404, detail="Department or club not found.")
+    posts = (
+        db.query(CentralPost)
+        .filter(CentralPost.department_slug == slug, CentralPost.status == "Published")
+        .order_by(CentralPost.created_at.desc())
+        .all()
+    )
+    forms = (
+        db.query(RegistrationForm)
+        .filter(RegistrationForm.department_slug == slug, RegistrationForm.is_open == 1)
+        .order_by(RegistrationForm.created_at.desc())
+        .all()
+    )
+    return {
+        "department": dept,
+        "posts": [
+            {
+                "id": p.id,
+                "post_type": p.post_type,
+                "title": p.title,
+                "description": p.description,
+                "event_date": p.event_date,
+                "created_at": p.created_at.isoformat(),
+            }
+            for p in posts
+        ],
+        "forms": [_serialize_reg_form(db, f) for f in forms],
+    }
+
+
+# ---------------------------------------------------------------------------
+# Unified "One Registration System" + "My Registrations"
+# ---------------------------------------------------------------------------
+class RegistrationFormCreate(BaseModel):
+    slug: str = Field(min_length=2, max_length=120)
+    title: str = Field(min_length=3, max_length=255)
+    activity_type: str = Field(default="event", max_length=64)
+    department_slug: str = Field(default="it", max_length=64)
+    event_date: str = Field(default="Upcoming", max_length=64)
+    seat_limit: int = Field(default=60, ge=1, le=5000)
+    eligibility: str = Field(default="All MVSR Students & Faculty", max_length=255)
+    extra_fields: list[dict] = Field(default_factory=list)
+
+
+class UnifiedRegisterPayload(BaseModel):
+    user_name: str = Field(min_length=2, max_length=255)
+    user_email: str = Field(min_length=5, max_length=255)
+    team_name: str = Field(default="", max_length=120)
+    extra_answers: dict = Field(default_factory=dict)
+
+
+class RegistrationEntryStatus(BaseModel):
+    status: str  # Registered | Waitlisted | Approved | Attended | Rejected
+
+
+def _serialize_reg_form(db: Session, form: RegistrationForm) -> dict:
+    entries = db.query(UnifiedRegistration).filter(UnifiedRegistration.form_id == form.id).all()
+    registered = sum(1 for e in entries if e.status in ("Registered", "Approved", "Attended"))
+    waitlisted = sum(1 for e in entries if e.status == "Waitlisted")
+    return {
+        "id": form.id,
+        "slug": form.slug,
+        "title": form.title,
+        "activity_type": form.activity_type,
+        "department_slug": form.department_slug,
+        "event_date": form.event_date,
+        "seat_limit": form.seat_limit,
+        "eligibility": form.eligibility,
+        "extra_fields": form.extra_fields or [],
+        "is_open": bool(form.is_open),
+        "registered_count": registered,
+        "waitlisted_count": waitlisted,
+        "seats_left": max(0, form.seat_limit - registered),
+    }
+
+
+@router.get("/registrations/forms")
+def list_registration_forms(department_slug: str | None = None, db: Session = Depends(get_db)):
+    q = db.query(RegistrationForm).filter(RegistrationForm.is_open == 1)
+    if department_slug:
+        q = q.filter(RegistrationForm.department_slug == department_slug)
+    forms = q.order_by(RegistrationForm.created_at.desc()).all()
+    return {"forms": [_serialize_reg_form(db, f) for f in forms]}
+
+
+@router.post("/registrations/forms", status_code=status.HTTP_201_CREATED)
+def create_registration_form(payload: RegistrationFormCreate, request: Request, db: Session = Depends(get_db)):
+    session = _require_session(request)
+    if session["role"] not in FDP_ADMIN_ROLES:
+        raise HTTPException(status_code=403, detail="Coordinator, Faculty, or Admin role required.")
+
+    dept = payload.department_slug.strip().lower() or "it"
+    user = db.query(User).filter(User.id == session["uid"]).first()
+    if user and user.role == RoleName.COORDINATOR.value and user.department_slug and user.department_slug != dept:
+        raise HTTPException(
+            status_code=403,
+            detail=f"Coordinator can only create registration forms for {user.department_slug}.",
+        )
+
+    existing = db.query(RegistrationForm).filter(RegistrationForm.slug == payload.slug.strip().lower()).first()
+    if existing:
+        raise HTTPException(status_code=409, detail="A registration form with this slug already exists.")
+
+    form = RegistrationForm(
+        slug=payload.slug.strip().lower(),
+        title=payload.title,
+        activity_type=payload.activity_type,
+        department_slug=dept,
+        event_date=payload.event_date,
+        seat_limit=payload.seat_limit,
+        eligibility=payload.eligibility,
+        extra_fields=payload.extra_fields,
+        created_by=session["email"],
+    )
+    db.add(form)
+    db.commit()
+    db.refresh(form)
+    return _serialize_reg_form(db, form)
+
+
+@router.post("/registrations/forms/{slug}/register", status_code=status.HTTP_201_CREATED)
+def register_unified_activity(slug: str, payload: UnifiedRegisterPayload, db: Session = Depends(get_db)):
+    form = db.query(RegistrationForm).filter(RegistrationForm.slug == slug, RegistrationForm.is_open == 1).first()
+    if not form:
+        raise HTTPException(status_code=404, detail="Open registration form not found.")
+
+    email = payload.user_email.strip().lower()
+    dup = (
+        db.query(UnifiedRegistration)
+        .filter(UnifiedRegistration.form_id == form.id, UnifiedRegistration.user_email == email)
+        .first()
+    )
+    if dup:
+        raise HTTPException(status_code=409, detail="You have already registered for this activity.")
+
+    active_count = (
+        db.query(UnifiedRegistration)
+        .filter(
+            UnifiedRegistration.form_id == form.id,
+            UnifiedRegistration.status.in_(["Registered", "Approved", "Attended"]),
+        )
+        .count()
+    )
+    assigned_status = "Waitlisted" if active_count >= form.seat_limit else "Registered"
+
+    entry = UnifiedRegistration(
+        form_id=form.id,
+        user_email=email,
+        user_name=payload.user_name.strip(),
+        team_name=payload.team_name.strip(),
+        extra_answers=payload.extra_answers,
+        status=assigned_status,
+    )
+    db.add(entry)
+    db.commit()
+    db.refresh(entry)
+    return {"id": entry.id, "status": entry.status, "title": form.title}
+
+
+@router.get("/registrations/forms/{slug}/entries")
+def list_form_entries(slug: str, request: Request, db: Session = Depends(get_db)):
+    session = _require_session(request)
+    if session["role"] not in FDP_ADMIN_ROLES:
+        raise HTTPException(status_code=403, detail="Coordinator, Faculty, or Admin role required.")
+    form = db.query(RegistrationForm).filter(RegistrationForm.slug == slug).first()
+    if not form:
+        raise HTTPException(status_code=404, detail="Form not found.")
+    entries = db.query(UnifiedRegistration).filter(UnifiedRegistration.form_id == form.id).all()
+    return {
+        "entries": [
+            {
+                "id": e.id,
+                "user_name": e.user_name,
+                "user_email": e.user_email,
+                "team_name": e.team_name,
+                "extra_answers": e.extra_answers,
+                "status": e.status,
+            }
+            for e in entries
+        ]
+    }
+
+
+@router.patch("/registrations/entries/{entry_id}")
+def update_registration_entry_status(
+    entry_id: int,
+    payload: RegistrationEntryStatus,
+    request: Request,
+    db: Session = Depends(get_db),
+):
+    session = _require_session(request)
+    if session["role"] not in FDP_ADMIN_ROLES:
+        raise HTTPException(status_code=403, detail="Coordinator, Faculty, or Admin role required.")
+    if payload.status not in {"Registered", "Waitlisted", "Approved", "Attended", "Rejected"}:
+        raise HTTPException(status_code=400, detail="Invalid registration status.")
+    entry = db.query(UnifiedRegistration).filter(UnifiedRegistration.id == entry_id).first()
+    if not entry:
+        raise HTTPException(status_code=404, detail="Entry not found.")
+    entry.status = payload.status
+    db.commit()
+    return {"id": entry.id, "status": entry.status}
+
+
+@router.get("/me/registrations")
+def my_all_registrations(request: Request, db: Session = Depends(get_db)):
+    session = _require_session(request)
+    email = session["email"].lower()
+
+    items: list[dict] = []
+
+    # 1. Unified registrations
+    uni_rows = (
+        db.query(UnifiedRegistration, RegistrationForm)
+        .join(RegistrationForm, UnifiedRegistration.form_id == RegistrationForm.id)
+        .filter(UnifiedRegistration.user_email == email)
+        .all()
+    )
+    for entry, form in uni_rows:
+        items.append(
+            {
+                "category": form.activity_type,
+                "title": form.title,
+                "department_slug": form.department_slug,
+                "date": form.event_date,
+                "status": entry.status,
+                "href": f"/departments/{form.department_slug}",
+            }
+        )
+
+    # 2. FDP registrations
+    for fdp in db.query(FdpRegistration).filter(FdpRegistration.email == email).all():
+        items.append(
+            {
+                "category": "fdp",
+                "title": "QUANTUM 360: 5-Day FDP",
+                "department_slug": "it",
+                "date": "Proposed",
+                "status": fdp.status,
+                "href": "/events",
+            }
+        )
+
+    # 3. Workshop signups
+    for ws in db.query(WorkshopSignup).filter(WorkshopSignup.user_email == email).all():
+        items.append(
+            {
+                "category": "workshop",
+                "title": ws.workshop_title,
+                "department_slug": "it",
+                "date": "Proposed",
+                "status": ws.status,
+                "href": "/workshops",
+            }
+        )
+
+    # 4. Chapter applications
+    for ch in db.query(ChapterApplication).filter(ChapterApplication.applicant_email == email).all():
+        items.append(
+            {
+                "category": "student-chapter",
+                "title": f"Student Chapter: {ch.role_applied}",
+                "department_slug": "quantum-club",
+                "date": "Application",
+                "status": ch.status,
+                "href": "/student-chapter",
+            }
+        )
+
+    return {"registrations": items}

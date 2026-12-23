@@ -24,6 +24,7 @@ const NAV_GROUPS = [
       { href: "/foundations", label: "Foundations", desc: "Explainers & classical vs quantum" },
       { href: "/advisory", label: "Advisory Body", desc: "Governance & committee tiers" },
       { href: "/committees", label: "9 Committees", desc: "Operational committee structure" },
+      { href: "/roadmap", label: "Roadmap", desc: "Development phases & rollout" },
       { href: "/about", label: "About", desc: "Vision, mission & editorial flow" },
       { href: "/privacy", label: "Privacy (DPDP)", desc: "Data notice & account deletion" },
     ],
@@ -53,6 +54,8 @@ const NAV_GROUPS = [
     label: "Campus",
     items: [
       { href: "/student-chapter", label: "Student Chapter", desc: "Roles & ambassador applications" },
+      { href: "/departments", label: "Departments & Clubs", desc: "College-wide activities & posts" },
+      { href: "/my-registrations", label: "My Registrations", desc: "All your signups in one place" },
       { href: "/industry", label: "Industry Connect", desc: "MoUs, projects & expert talks" },
       { href: "/news", label: "News & Digest", desc: "Approved announcements & updates" },
       { href: "/resources", label: "Resources", desc: "Searchable tools & links" },
