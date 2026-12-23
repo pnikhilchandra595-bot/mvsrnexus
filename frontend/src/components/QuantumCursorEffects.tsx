@@ -68,12 +68,29 @@ export function QuantumCursorEffects() {
   });
   const [bursts, setBursts] = useState<ClickBurst[]>([]);
   const [pressing, setPressing] = useState(false);
+  const [isLight, setIsLight] = useState(false);
+  const isLightRef = useRef(false);
 
   useEffect(() => {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (!reduced) {
       setEnabled(true);
     }
+
+    const syncTheme = () => {
+      const root = document.documentElement;
+      const light = !root.classList.contains("dark") && !root.classList.contains("navy");
+      isLightRef.current = light;
+      setIsLight(light);
+    };
+    syncTheme();
+
+    const observer = new MutationObserver(syncTheme);
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class"],
+    });
+    return () => observer.disconnect();
   }, []);
 
   // Scroll-Reveal Choreography across sections
@@ -167,9 +184,11 @@ export function QuantumCursorEffects() {
 
       const step = (Math.PI * 2) / web.spokes;
 
-      // Radial anchor spokes (pure white)
-      clickCtx.lineWidth = 1.2;
-      clickCtx.strokeStyle = `rgba(255, 255, 255, ${alpha * 0.88})`;
+      const primaryRgb = isLightRef.current ? "67, 56, 202" : "255, 255, 255";
+
+      // Radial anchor spokes
+      clickCtx.lineWidth = 1.25;
+      clickCtx.strokeStyle = `rgba(${primaryRgb}, ${alpha * 0.88})`;
       for (let i = 0; i < web.spokes; i++) {
         const angle = i * step;
         const ex = Math.cos(angle) * currentRadius;
@@ -182,11 +201,11 @@ export function QuantumCursorEffects() {
         // Outer tip anchor node
         clickCtx.beginPath();
         clickCtx.arc(ex, ey, 1.4, 0, Math.PI * 2);
-        clickCtx.fillStyle = `rgba(255, 255, 255, ${alpha * 0.95})`;
+        clickCtx.fillStyle = `rgba(${primaryRgb}, ${alpha * 0.95})`;
         clickCtx.fill();
       }
 
-      // Concentric scalloped silk rings (pure white)
+      // Concentric scalloped silk rings
       const rings = [0.24, 0.48, 0.74, 1.0];
       for (let rIdx = 0; rIdx < rings.length; rIdx++) {
         const ringRatio = rings[rIdx];
@@ -212,14 +231,14 @@ export function QuantumCursorEffects() {
         }
         clickCtx.closePath();
         clickCtx.lineWidth = rIdx % 2 === 0 ? 1.05 : 0.9;
-        clickCtx.strokeStyle = `rgba(255, 255, 255, ${alpha * (0.82 - rIdx * 0.08) * ringProgress})`;
+        clickCtx.strokeStyle = `rgba(${primaryRgb}, ${alpha * (0.82 - rIdx * 0.08) * ringProgress})`;
         clickCtx.stroke();
       }
 
-      // Glowing white center knot
+      // Glowing center knot
       clickCtx.beginPath();
       clickCtx.arc(0, 0, 2.2, 0, Math.PI * 2);
-      clickCtx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
+      clickCtx.fillStyle = `rgba(${primaryRgb}, ${alpha})`;
       clickCtx.fill();
 
       clickCtx.restore();
@@ -305,6 +324,9 @@ export function QuantumCursorEffects() {
         if (sw.alpha < 0.03) shockwaves.splice(s, 1);
       }
 
+      const primaryRgb = isLightRef.current ? "67, 56, 202" : "255, 255, 255";
+      const accentRgb = isLightRef.current ? "2, 132, 199" : "34, 211, 238";
+
       // Silky mouse-sweep trail (fades within 250ms)
       for (let tIdx = trailPoints.length - 1; tIdx >= 0; tIdx--) {
         trailPoints[tIdx].age += dt;
@@ -321,7 +343,7 @@ export function QuantumCursorEffects() {
           clickCtx.beginPath();
           clickCtx.moveTo(p0.x, p0.y);
           clickCtx.lineTo(p1.x, p1.y);
-          clickCtx.strokeStyle = `rgba(255, 255, 255, ${life * 0.52})`;
+          clickCtx.strokeStyle = `rgba(${primaryRgb}, ${life * 0.52})`;
           clickCtx.lineWidth = Math.max(0.6, life * 2.1);
           clickCtx.lineCap = "round";
           clickCtx.stroke();
@@ -355,7 +377,7 @@ export function QuantumCursorEffects() {
         clickCtx.setLineDash([6, 5]);
         clickCtx.beginPath();
         clickCtx.arc(0, 0, r1, 0, Math.PI * 2);
-        clickCtx.strokeStyle = `rgba(34, 211, 238, ${alpha * 0.9})`;
+        clickCtx.strokeStyle = `rgba(${accentRgb}, ${alpha * 0.9})`;
         clickCtx.lineWidth = 1.5;
         clickCtx.stroke();
         clickCtx.restore();
@@ -365,15 +387,15 @@ export function QuantumCursorEffects() {
         clickCtx.setLineDash([4, 4]);
         clickCtx.beginPath();
         clickCtx.arc(0, 0, r2, 0, Math.PI * 2);
-        clickCtx.strokeStyle = `rgba(255, 255, 255, ${alpha * 0.85})`;
+        clickCtx.strokeStyle = `rgba(${primaryRgb}, ${alpha * 0.85})`;
         clickCtx.lineWidth = 1.3;
         clickCtx.stroke();
         clickCtx.restore();
 
         clickCtx.font = "600 10px monospace";
-        clickCtx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
+        clickCtx.fillStyle = `rgba(${primaryRgb}, ${alpha})`;
         clickCtx.fillText("|0⟩", r1 * 0.72, -r1 * 0.55);
-        clickCtx.fillStyle = `rgba(34, 211, 238, ${alpha})`;
+        clickCtx.fillStyle = `rgba(${accentRgb}, ${alpha})`;
         clickCtx.fillText("|1⟩", -r1 * 0.95, r1 * 0.65);
 
         clickCtx.restore();
@@ -391,7 +413,7 @@ export function QuantumCursorEffects() {
         const alpha = Math.max(0, 1 - s.age / s.duration);
         clickCtx.beginPath();
         clickCtx.arc(s.x, s.y, 1.8 * alpha + 0.5, 0, Math.PI * 2);
-        clickCtx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
+        clickCtx.fillStyle = `rgba(${primaryRgb}, ${alpha})`;
         clickCtx.fill();
         if (s.age >= s.duration) sparks.splice(sp, 1);
       }
@@ -549,12 +571,14 @@ export function QuantumCursorEffects() {
               className="quantum-arrow-marker"
               style={{
                 transform: `translate(-50%, -50%) rotate(${burst.angle}deg)`,
-                filter: "drop-shadow(0 0 6px rgba(255, 255, 255, 0.85))",
+                filter: isLight
+                  ? "drop-shadow(0 0 5px rgba(67, 56, 202, 0.45))"
+                  : "drop-shadow(0 0 6px rgba(255, 255, 255, 0.85))",
               }}
             >
               <path
                 d="M4 12h14M13 6l6 6-6 6"
-                stroke="#ffffff"
+                stroke={isLight ? "#4338ca" : "#ffffff"}
                 strokeWidth="2.5"
                 strokeLinecap="round"
                 strokeLinejoin="round"

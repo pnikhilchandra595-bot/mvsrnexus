@@ -1,20 +1,20 @@
 @import "tailwindcss";
 
 :root {
-  --bg-frost: #eef2f1;
-  --bg-surface: #f7faf9;
-  --bg-elevated: #ffffff;
-  --border-subtle: rgba(18, 48, 47, 0.14);
-  --border-strong: rgba(18, 48, 47, 0.28);
+  --bg-frost: #f3f6fb;
+  --bg-surface: #ffffff;
+  --bg-elevated: #eaeff8;
+  --border-subtle: rgba(15, 23, 42, 0.12);
+  --border-strong: rgba(79, 70, 229, 0.28);
 
-  --text-teal: #12302f;
-  --text-muted: #3d5a58;
+  --text-teal: #0f172a;
+  --text-muted: #475569;
 
-  --accent-copper: #a34e27;
+  --accent-copper: #4f46e5;
   --accent-copper-fg: #ffffff;
-  --accent-plum: #6b2d5c;
-  --accent-helium: #2f6f95;
-  --accent-brass: #d4a62a;
+  --accent-plum: #7c3aed;
+  --accent-helium: #0284c7;
+  --accent-brass: #d97706;
 
   --font-serif: var(--font-literata), Georgia, serif;
   --font-sans: var(--font-atkinson), system-ui, -apple-system, sans-serif;
@@ -119,6 +119,14 @@ body {
   border-radius: inherit;
   opacity: 0;
   transition: opacity 220ms ease;
+  background: radial-gradient(
+    240px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(79, 70, 229, 0.12),
+    transparent 70%
+  );
+}
+.dark .nexus-card::before,
+.navy .nexus-card::before {
   background: radial-gradient(
     240px circle at var(--mx, 50%) var(--my, 50%),
     rgba(34, 211, 238, 0.16),
