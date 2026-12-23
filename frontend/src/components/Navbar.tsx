@@ -205,15 +205,15 @@ export function Navbar({ minimal = false }: { minimal?: boolean }) {
       }}
     >
       {/* Primary Bar */}
-      <div className="flex w-full items-center justify-between px-4 py-4 sm:px-8 lg:px-10">
-        <div className="flex items-center gap-8">
+      <div className="flex w-full items-center justify-between gap-2 px-3 py-3 sm:px-8 sm:py-4 lg:px-10">
+        <div className="flex min-w-0 items-center gap-4 sm:gap-8">
           <Link
             href={minimal ? "/login" : "/"}
-            className="comic-heading flex items-center gap-3 text-2xl tracking-tight no-underline whitespace-nowrap sm:text-3xl"
+            className="comic-heading flex min-w-0 items-center gap-2 text-base tracking-tight no-underline whitespace-nowrap sm:gap-3 sm:text-2xl lg:text-3xl"
             style={{ color: "var(--text-teal)" }}
           >
             <span
-              className="inline-flex h-9 w-9 items-center justify-center rounded-md border-2 border-black font-code text-sm font-bold not-italic shadow-[3px_3px_0_#7c3aed]"
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border-2 border-black font-code text-xs font-bold not-italic shadow-[3px_3px_0_#7c3aed] sm:h-9 sm:w-9 sm:text-sm"
               style={{
                 color: "#0a1128",
                 backgroundColor: "#facc15",
@@ -221,7 +221,7 @@ export function Navbar({ minimal = false }: { minimal?: boolean }) {
             >
               |ψ⟩
             </span>
-            <span>MVSR Quantum Nexus</span>
+            <span className="truncate">MVSR Quantum Nexus</span>
           </Link>
 
           {!minimal && (
@@ -312,12 +312,12 @@ export function Navbar({ minimal = false }: { minimal?: boolean }) {
           )}
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
           {!minimal && (
             <button
               type="button"
               onClick={openSearch}
-              className="flex items-center gap-2 rounded-md border px-3 py-2 text-xs font-medium sm:text-sm"
+              className="flex items-center gap-2 rounded-md border px-2 py-1.5 text-xs font-medium sm:px-3 sm:py-2 sm:text-sm"
               style={{
                 borderColor: "var(--border-subtle)",
                 backgroundColor: "var(--bg-surface)",

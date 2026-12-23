@@ -106,17 +106,17 @@ export default function LoginPage() {
             backgroundColor: "var(--bg-surface)",
           }}
         >
-          <div className="relative h-64 w-full overflow-hidden sm:h-80">
+          <div className="relative flex min-h-[260px] w-full flex-col justify-end overflow-hidden sm:min-h-[320px]">
             <img
               src="/images/quantum-cryostat-hero.jpg"
               alt="Quantum dilution refrigerator cryostat with glowing quantum interference waves"
-              className="h-full w-full object-cover"
+              className="absolute inset-0 h-full w-full object-cover"
             />
             <div
-              className="absolute inset-0 flex flex-col justify-end p-5 sm:p-6"
+              className="relative z-10 flex flex-col justify-end p-5 sm:p-6"
               style={{
                 background:
-                  "linear-gradient(180deg, rgba(10,17,40,0.12) 0%, rgba(10,17,40,0.88) 100%)",
+                  "linear-gradient(180deg, rgba(10,17,40,0.22) 0%, rgba(10,17,40,0.9) 100%)",
               }}
             >
               <span

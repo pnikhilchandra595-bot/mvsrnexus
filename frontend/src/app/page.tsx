@@ -133,22 +133,22 @@ export default function HomePage() {
       </div>
 
       {/* 2. Spider-Verse / Halftone Hero Section */}
-      <section className="relative px-4 py-6 sm:px-8 lg:px-10">
+      <section className="relative overflow-hidden px-4 py-6 sm:px-8 lg:px-10">
         <HeroOrbitalHalo />
         <div
-          className="halftone-bg relative z-10 overflow-hidden rounded-xl border-2 border-black shadow-[8px_8px_0_#7c3aed]"
+          className="halftone-bg relative z-10 flex min-h-[380px] flex-col justify-center overflow-hidden rounded-xl border-2 border-black shadow-[6px_6px_0_#7c3aed] sm:min-h-[440px] sm:shadow-[8px_8px_0_#7c3aed]"
           style={{ backgroundColor: "#060813" }}
         >
           <img
             src="/images/quantum-cryostat-hero.jpg"
             alt="Quantum dilution refrigerator cryostat with glowing quantum interference waves"
-            className="h-[380px] w-full object-cover object-right opacity-90 sm:h-[440px]"
+            className="absolute inset-0 h-full w-full object-cover object-right opacity-85"
           />
           <div
-            className="absolute inset-0 flex flex-col justify-center p-6 sm:p-10 lg:max-w-3xl"
+            className="relative z-10 flex flex-col justify-center p-5 sm:p-10 lg:max-w-3xl"
             style={{
               background:
-                "linear-gradient(90deg, rgba(6,8,19,0.97) 0%, rgba(6,8,19,0.85) 62%, rgba(6,8,19,0.15) 100%)",
+                "linear-gradient(90deg, rgba(6,8,19,0.96) 0%, rgba(6,8,19,0.84) 68%, rgba(6,8,19,0.22) 100%)",
             }}
           >
             <div className="inline-flex w-fit items-center gap-2 rounded-full border border-cyan-400/50 bg-black/70 px-3 py-1 font-code text-[11px] font-bold uppercase tracking-widest text-cyan-300">
@@ -348,7 +348,7 @@ export default function HomePage() {
       </section>
 
       {/* 6. Live Circuit Studio Demo */}
-      <section className="px-4 py-4 sm:px-8 lg:px-10">
+      <section className="min-w-0 max-w-full overflow-hidden px-4 py-4 sm:px-8 lg:px-10">
         <CircuitStudio compact initialPreset="bell" />
       </section>
 
